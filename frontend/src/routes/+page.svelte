@@ -1950,8 +1950,19 @@ graph TD;
         return;
       }
       renderedHtml = res.html;
-      if (previewContainer && res.blocks) {
-        patchDomPreview(previewContainer, res.blocks);
+      if (res.error) {
+        // Surface render failure instead of leaving the preview blank.
+        renderedHtml = `<div class="my-4 p-3 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-mono">${escapeHtml('Preview render failed: ' + res.error)}</div>`;
+      }
+      if (previewContainer) {
+        if (res.blocks && res.blocks.length > 0) {
+          patchDomPreview(previewContainer, res.blocks);
+        } else if (res.error === undefined || res.error === null) {
+          // Container already bound (Svelte removed the first-paint {@html}),
+          // but no per-block payload arrived — fall back to a full innerHTML
+          // so the preview never silently goes blank.
+          previewContainer.innerHTML = renderedHtml;
+        }
       }
 
       // 3. Render Mermaid blocks on next tick (lazy-load mermaid only if needed)

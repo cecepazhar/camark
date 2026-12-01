@@ -56,7 +56,7 @@ description = "AI Writing Assistant, Table Formatter & Translator"
 [billing]
 enabled = true
 product_code = "CAMARK"
-gcc_base_url = "https://gcc.cecepazhar.com"
+gcc_base_url = "https://gcc.fathforce.com"
 offline_days = 7
 refresh_hours = 6
 currencies = ["IDR", "USD"]

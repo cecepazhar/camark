@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isPro, isGrace, needsOnlineCheck, billingStore } from '$lib/stores/billing.svelte';
+  import { getPro, refreshProStatus } from '$lib/stores/pro.svelte';
   import type { Snippet } from 'svelte';
 
   let {
@@ -11,15 +11,15 @@
     fallback?: Snippet;
     children: Snippet;
   } = $props();
+
+  const pro = getPro();
+
+  $effect(() => {
+    void refreshProStatus();
+  });
 </script>
 
-{#if $isPro}
-  {#if $isGrace}
-    <div class="p-3 mb-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs text-amber-600 dark:text-amber-400">
-      <span>⚠️ Your subscription expired. You are in a 7-day grace period.</span>
-      <a href="/settings?tab=account" class="font-semibold underline">Renew now</a>
-    </div>
-  {/if}
+{#if pro.isPro}
   {@render children()}
 {:else if fallback}
   {@render fallback()}
@@ -32,11 +32,7 @@
     </div>
     <div>
       <h3 class="text-sm font-semibold text-white">Pro Feature: {feature}</h3>
-      {#if $needsOnlineCheck}
-        <p class="text-xs text-neutral-400 mt-1">Please reconnect online to verify your subscription.</p>
-      {:else}
-        <p class="text-xs text-neutral-400 mt-1">Upgrade to Pro to unlock unlimited access to this feature.</p>
-      {/if}
+      <p class="text-xs text-neutral-400 mt-1">Upgrade to Pro to unlock unlimited access to this feature.</p>
     </div>
     <a
       href="/settings?tab=account"

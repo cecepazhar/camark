@@ -47,7 +47,12 @@ fn portable_marker_present() -> Result<bool, CafError> {
 }
 
 pub fn resolve_data_dir() -> Result<DataDirInfo, CafError> {
+    #[cfg(debug_assertions)]
     let env_override = std::env::var("CMRK_DATA_DIR").ok();
+
+    #[cfg(not(debug_assertions))]
+    let env_override: Option<String> = None;
+
     resolve_data_dir_with(env_override.as_deref())
 }
 
