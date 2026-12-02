@@ -53,7 +53,9 @@ export const en: Dictionary = {
   shell: {
     theme: 'Theme',
     lightTheme: 'Light Theme',
-    darkTheme: 'Dark Theme'
+    darkTheme: 'Dark Theme',
+    openNav: 'Open Navigation',
+    workspace: 'Navigation'
   },
   nav: {
     expandSidebar: 'Expand sidebar',

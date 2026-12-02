@@ -4910,6 +4910,7 @@ graph TD;
           </div>
         </div>
       {/if}
+    </section>
 
     <!-- Live Document Outline Drawer -->
     <KnowledgePanel

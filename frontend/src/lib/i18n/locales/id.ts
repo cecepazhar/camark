@@ -51,7 +51,9 @@ export const id: Dictionary = {
   shell: {
     theme: 'Tema',
     lightTheme: 'Tema Terang',
-    darkTheme: 'Tema Gelap'
+    darkTheme: 'Tema Gelap',
+    openNav: 'Buka Navigasi',
+    workspace: 'Navigasi'
   },
   nav: {
     expandSidebar: 'Perluas sidebar',
