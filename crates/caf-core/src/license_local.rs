@@ -121,6 +121,8 @@ pub fn parse_license_key(key: &str) -> Option<ParsedKey> {
 }
 
 fn license_path(app: &str) -> Result<PathBuf, CafError> {
+    // Dev/test only: release builds must never let an env var redirect the license file.
+    #[cfg(debug_assertions)]
     if let Ok(custom_dir) = std::env::var("CMRK_DATA_DIR") {
         return Ok(PathBuf::from(custom_dir).join(format!("{app}_license.json")));
     }
