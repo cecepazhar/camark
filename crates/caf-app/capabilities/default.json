@@ -32,6 +32,7 @@
     "allow-test-ai-connection",
     "allow-submit-feedback",
     "allow-get-pending-crash-report",
+    "allow-submit-crash-report",
     "allow-dismiss-crash-report",
     "allow-export-encrypted-backup",
     "allow-import-encrypted-backup",

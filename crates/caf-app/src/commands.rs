@@ -211,6 +211,11 @@ pub async fn get_pending_crash_report() -> Result<Option<crash::ScrubbedCrashRep
 }
 
 #[tauri::command]
+pub async fn submit_crash_report(id: String) -> Result<(), CafError> {
+    run_blocking(move || crash::submit_crash_report(&id)).await
+}
+
+#[tauri::command]
 pub async fn dismiss_crash_report(id: String, never_again: Option<bool>) -> Result<(), CafError> {
     run_blocking(move || crash::dismiss_crash_report(&id, never_again.unwrap_or(false))).await
 }

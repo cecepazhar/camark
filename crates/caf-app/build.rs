@@ -38,6 +38,7 @@ const COMMANDS: &[&str] = &[
     // Feedback & Crash Reporting
     "submit_feedback",
     "get_pending_crash_report",
+    "submit_crash_report",
     "dismiss_crash_report",
     // Backup & Restore
     "export_encrypted_backup",

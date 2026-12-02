@@ -117,6 +117,10 @@ export async function invoke_getPendingCrashReport(): Promise<any | null> {
   return invoke('get_pending_crash_report');
 }
 
+export async function invoke_submitCrashReport(id: string): Promise<any> {
+  return invoke('submit_crash_report', { id: id });
+}
+
 export async function invoke_dismissCrashReport(id: string, neverAgain: boolean | null): Promise<any> {
   return invoke('dismiss_crash_report', { id: id, neverAgain: neverAgain });
 }
@@ -135,6 +139,14 @@ export async function invoke_getPerformancePrefs(): Promise<any> {
 
 export async function invoke_setPerformancePrefs(prefs: any): Promise<any> {
   return invoke('set_performance_prefs', { prefs: prefs });
+}
+
+export async function invoke_performanceMemoryUsage(): Promise<any> {
+  return invoke('performance_memory_usage');
+}
+
+export async function invoke_performanceClearCache(window: any): Promise<boolean> {
+  return invoke('performance_clear_cache', { window: window });
 }
 
 export async function invoke_workspaceListDirectory(dirPath: string): Promise<any[]> {
@@ -181,6 +193,18 @@ export async function invoke_workspaceOpenFileApp(filePath: string): Promise<any
   return invoke('workspace_open_file_app', { filePath: filePath });
 }
 
+export async function invoke_workspaceSaveImage(docPath: string, dataB64: string, mime: string, assetFolder: string | null): Promise<any> {
+  return invoke('workspace_save_image', { docPath: docPath, dataB64: dataB64, mime: mime, assetFolder: assetFolder });
+}
+
+export async function invoke_workspaceMoveNoteAssets(oldDocPath: string, newDocPath: string, assetFolder: string | null): Promise<any> {
+  return invoke('workspace_move_note_assets', { oldDocPath: oldDocPath, newDocPath: newDocPath, assetFolder: assetFolder });
+}
+
+export async function invoke_workspaceSearch(workspaceRoot: string, query: string, caseSensitive: boolean, wholeWord: boolean, maxResults: number | null): Promise<any> {
+  return invoke('workspace_search', { workspaceRoot: workspaceRoot, query: query, caseSensitive: caseSensitive, wholeWord: wholeWord, maxResults: maxResults });
+}
+
 export async function invoke_getInitialFilePath(): Promise<string | null> {
   return invoke('get_initial_file_path');
 }
@@ -219,6 +243,10 @@ export async function invoke_aiCopilotAction(action: string, selectedText: strin
 
 export async function invoke_proStatus(): Promise<any> {
   return invoke('pro_status');
+}
+
+export async function invoke_verifyProFeature(feature: string): Promise<boolean> {
+  return invoke('verify_pro_feature', { feature: feature });
 }
 
 export async function invoke_proServerAvailable(): Promise<boolean> {

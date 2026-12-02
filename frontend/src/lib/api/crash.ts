@@ -1,6 +1,7 @@
 import {
   cmdGetPendingCrashReport,
   cmdDismissCrashReport,
+  cmdSubmitCrashReport,
   type ScrubbedCrashReport
 } from '$lib/generated/commands';
 
@@ -14,8 +15,7 @@ export async function getPendingCrashReport(): Promise<ScrubbedCrashReport | nul
 /** Sends the scrubbed report (proxied through GCC — the real collector's DSN never reaches the
  * client) and deletes the local dump only once the server has actually accepted it. */
 export async function submitCrashReport(reportId: string): Promise<void> {
-  // To be implemented in F12 with remote endpoint
-  console.warn('submitCrashReport endpoint pending F12');
+  await cmdSubmitCrashReport({ id: reportId });
 }
 
 /** Deletes the dump without sending it. `neverAgain` also disables the panic hook's future

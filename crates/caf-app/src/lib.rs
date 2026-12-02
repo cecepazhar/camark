@@ -226,6 +226,7 @@ pub fn run_with_start(_start: std::time::Instant) {
             commands::ai_chat,
             commands::submit_feedback,
             commands::get_pending_crash_report,
+            commands::submit_crash_report,
             commands::dismiss_crash_report,
             commands::export_encrypted_backup,
             commands::import_encrypted_backup,

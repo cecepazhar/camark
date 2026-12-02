@@ -153,6 +153,11 @@ pub const COMMAND_POLICIES: &[CommandPolicy] = &[
         returns_list: false,
     },
     CommandPolicy {
+        name: "submit_crash_report",
+        policy: Policy::Public,
+        returns_list: false,
+    },
+    CommandPolicy {
         name: "dismiss_crash_report",
         policy: Policy::Public,
         returns_list: false,

@@ -209,6 +209,10 @@ export async function cmdGetPendingCrashReport(): Promise<ScrubbedCrashReport | 
   return await invoke<ScrubbedCrashReport | null>('get_pending_crash_report');
 }
 
+export async function cmdSubmitCrashReport(args: { id: string }): Promise<void> {
+  return await invoke<void>('submit_crash_report', args);
+}
+
 export async function cmdDismissCrashReport(args: { id: string; neverAgain?: boolean | null }): Promise<void> {
   return await invoke<void>('dismiss_crash_report', args);
 }
