@@ -2199,6 +2199,12 @@
           "markdownDescription": "Enables the set_performance_prefs command without any pre-configured scope."
         },
         {
+          "description": "Enables the submit_crash_report command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-submit-crash-report",
+          "markdownDescription": "Enables the submit_crash_report command without any pre-configured scope."
+        },
+        {
           "description": "Enables the submit_feedback command without any pre-configured scope.",
           "type": "string",
           "const": "allow-submit-feedback",
@@ -2569,6 +2575,12 @@
           "type": "string",
           "const": "deny-set-performance-prefs",
           "markdownDescription": "Denies the set_performance_prefs command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the submit_crash_report command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-submit-crash-report",
+          "markdownDescription": "Denies the submit_crash_report command without any pre-configured scope."
         },
         {
           "description": "Denies the submit_feedback command without any pre-configured scope.",
