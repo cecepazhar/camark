@@ -125,6 +125,7 @@
     type Backlink,
   } from '$lib/utils/knowledge';
   import QuickSwitcher from '$lib/components/QuickSwitcher.svelte';
+  import PdfViewer from '$lib/components/PdfViewer.svelte';
   import KnowledgePanel from '$lib/components/KnowledgePanel.svelte';
   import GraphView from '$lib/components/GraphView.svelte';
   import {
@@ -4788,11 +4789,7 @@ graph TD;
             <span class="text-[10px] text-neutral-400 truncate">{currentDocTitle}</span>
           </div>
           {#if binaryPreviewData}
-            <iframe
-              title="PDF Preview"
-              src={binaryPreviewData}
-              class="w-full flex-1 border-0 bg-white"
-            ></iframe>
+            <PdfViewer dataUrl={binaryPreviewData} title={currentDocTitle} />
           {:else}
             <div class="flex-1 flex flex-col items-center justify-center p-8 gap-4 bg-white">
               <span class="text-5xl">📕</span>

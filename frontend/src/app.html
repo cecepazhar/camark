@@ -50,6 +50,13 @@
   @keyframes bs-breathe { 0%, 100% { transform: scale(1); opacity: .32; } 50% { transform: scale(1.28); opacity: .04; } }
   @media (prefers-reduced-motion: reduce) { #boot-splash .bs-ring { animation: none; opacity: .14; } }
 </style>
+<script src="%sveltekit.assets%/vendor/pdfjs/pdf.min.js"></script>
+<script>
+  // Configure pdf.js worker (offline, static path) after the UMD lib loads.
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js';
+  }
+</script>
 <script>
   try {
     const theme = localStorage.getItem('caframework-theme') || localStorage.getItem('camark-theme');
