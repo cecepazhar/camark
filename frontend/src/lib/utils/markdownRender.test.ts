@@ -7,6 +7,7 @@ import {
   escapeHtml,
   rewriteRelativeImageSrcs,
   ensureKatex,
+  parseCodeFileRef,
 } from './markdownRender';
 
 // KaTeX is lazy-loaded; these tests call marked synchronously, so load it up front.
@@ -138,6 +139,28 @@ describe('wikilinks (T7)', () => {
   it('is not applied inside code', async () => {
     const { html } = await renderMarkdownToHtml('`[[a]]`');
     expect(html).not.toContain('wikilink');
+  });
+});
+
+describe('inline code file refs with line numbers', () => {
+  it('parses path #51 and #L51', () => {
+    expect(parseCodeFileRef('bank-produk/bank-produk-06-saptadaya.md #51')).toEqual({
+      path: 'bank-produk/bank-produk-06-saptadaya.md',
+      line: 51,
+    });
+    expect(parseCodeFileRef('docs/a.md#L7')).toEqual({ path: 'docs/a.md', line: 7 });
+    expect(parseCodeFileRef('docs/a.md')).toEqual({ path: 'docs/a.md', line: 0 });
+  });
+
+  it('auto-links an inline code path with a line suffix', async () => {
+    const known = new Set(['/ws/bank-produk/bank-produk-06-saptadaya.md']);
+    const { html } = await renderMarkdownToHtml(
+      'Lihat `bank-produk/bank-produk-06-saptadaya.md #51` sekarang.',
+      { knownFiles: known, currentFilePath: '/ws/kalender-2027-gabungan.md' }
+    );
+    expect(html).toContain('class="wikilink file-autolink"');
+    expect(html).toContain('data-wikilink="/ws/bank-produk/bank-produk-06-saptadaya.md"');
+    expect(html).toContain('data-line="51"');
   });
 });
 

@@ -372,9 +372,21 @@ export interface RenderOptions {
 }
 
 /**
+ * Split an inline-code file reference such as `sub/note.md #51` into its
+ * path and 1-based line number. A trailing `#L51` is accepted as well.
+ */
+export function parseCodeFileRef(text: string): { path: string; line: number } {
+  const trimmed = text.trim();
+  const m = /^(.*?)(?:\s*#L?(\d+))$/i.exec(trimmed);
+  if (!m || !m[1].trim()) return { path: trimmed, line: 0 };
+  return { path: m[1].trim(), line: Number(m[2]) };
+}
+
+/**
  * Post-process: convert inline `<code>` that names a known workspace file into a clickable
  * wikilink. Matches both bare basenames (`07-deploy.md`) and relative paths (`docs/07.md`).
- * Only inline `<code>` (not fenced `pre><code>`) is touched.
+ * A trailing `#NN` / `#LNN` is preserved as `data-line` so the click opens that line.
+ * Only inline `<code>` (not fenced `pre>code`) is touched.
  */
 function autoLinkCode(html: string, knownFiles: Set<string> | string[], currentFilePath: string | null): string {
   if (!knownFiles) return html;
@@ -402,22 +414,24 @@ function autoLinkCode(html: string, knownFiles: Set<string> | string[], currentF
     const replaced = part.replace(/<code>([^<]+)<\/code>/g, (match, codeText: string) => {
       const trimmed = codeText.trim();
       if (!trimmed) return match;
+      const ref = parseCodeFileRef(trimmed);
+      const fileRef = ref.path;
 
       let target: string | undefined;
 
       // 1. Direct match against knownFiles (handles absolute paths like /home/...)
-      if (knownSet.has(trimmed)) {
-        target = trimmed;
+      if (knownSet.has(fileRef)) {
+        target = fileRef;
       }
       // 2. Basename match (most common: `07-deploy.md`)
-      if (!target) target = byBasename.get(trimmed);
+      if (!target) target = byBasename.get(fileRef);
       // 3. Resolve relative to current file's directory (handles `./01-req.md`, `subdir/file.md`)
       if (!target && currentFilePath && !currentFilePath.startsWith('vault://')) {
         const dir = currentFilePath.includes('/')
           ? currentFilePath.substring(0, currentFilePath.lastIndexOf('/'))
           : '';
         // Try with and without leading ./
-        const relClean = trimmed.startsWith('./') ? trimmed.slice(2) : trimmed;
+        const relClean = fileRef.startsWith('./') ? fileRef.slice(2) : fileRef;
         const candidates = [
           dir ? `${dir}/${relClean}` : relClean,
           relClean,
@@ -430,14 +444,15 @@ function autoLinkCode(html: string, knownFiles: Set<string> | string[], currentF
       }
       // 4. Last resort: basename of the trimmed text
       if (!target) {
-        const lastSlash = trimmed.lastIndexOf('/');
-        const base = lastSlash >= 0 ? trimmed.substring(lastSlash + 1) : trimmed;
+        const lastSlash = fileRef.lastIndexOf('/');
+        const base = lastSlash >= 0 ? fileRef.substring(lastSlash + 1) : fileRef;
         target = byBasename.get(base);
       }
 
       if (!target) return match; // Not a known file → keep as plain code
       const label = trimmed;
-      return `<a href="#" class="wikilink file-autolink" data-wikilink="${escapeHtml(target)}" title="Open ${escapeHtml(target)}"><code>${escapeHtml(label)}</code></a>`;
+      const lineAttr = ref.line > 0 ? ` data-line="${ref.line}"` : '';
+      return `<a href="#" class="wikilink file-autolink" data-wikilink="${escapeHtml(target)}"${lineAttr} title="Open ${escapeHtml(target)}${ref.line > 0 ? ` line ${ref.line}` : ''}"><code>${escapeHtml(label)}</code></a>`;
     });
     result += replaced;
   }

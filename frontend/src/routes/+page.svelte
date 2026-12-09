@@ -102,6 +102,7 @@
     installMarkdownExtensions,
     renderMarkdownToHtml,
     toggleNthTask,
+    parseCodeFileRef,
   } from '$lib/utils/markdownRender';
   import { highlightToHtml } from '$lib/utils/highlight';
   import {
@@ -1713,6 +1714,45 @@ graph TD;
       }
       if (target > 0 || heading) jumpToLine(target);
     }, 120);
+  }
+
+  /** Normalize a path without touching the filesystem (collapse . and ..). */
+  function normalizeWorkspacePath(path: string): string {
+    const parts = path.replace(/\\/g, '/').split('/');
+    const out: string[] = [];
+    for (const part of parts) {
+      if (part === '..') out.pop();
+      else if (part !== '.' && part !== '') out.push(part);
+    }
+    return (path.startsWith('/') ? '/' : '') + out.join('/');
+  }
+
+  /**
+   * Resolve a relative/known file reference to an absolute workspace path.
+   * Handles `sub/file.md`, `./file.md`, paths relative to the current file,
+   * and a basename fallback.
+   */
+  function resolveWorkspaceFile(ref: string): string | null {
+    const clean = ref.trim();
+    if (!clean) return null;
+    if (knownFilesSet.has(clean)) return clean;
+
+    const dir = currentFilePath && !currentFilePath.startsWith('vault://') && currentFilePath.includes('/')
+      ? currentFilePath.slice(0, currentFilePath.lastIndexOf('/'))
+      : '';
+    const candidates = dir ? [`${dir}/${clean}`, clean] : [clean];
+    for (const candidate of candidates) {
+      const normalized = normalizeWorkspacePath(candidate);
+      if (knownFilesSet.has(normalized)) return normalized;
+    }
+
+    // The workspace tree may use absolute paths while the link is relative to
+    // the workspace root; match the longest suffix.
+    const suffix = `/${clean.replace(/^\.?\//, '')}`;
+    for (const known of knownFilesSet) {
+      if (known.endsWith(suffix)) return known;
+    }
+    return findNoteByName(clean.split('/').pop() ?? clean)?.path ?? null;
   }
 
   // Open a note referenced by its (possibly relative) link target name
@@ -3829,18 +3869,21 @@ graph TD;
     const wiki = target.closest('a.wikilink') as HTMLAnchorElement | null;
     if (wiki) {
       e.preventDefault();
-      const name = wiki.getAttribute('data-wikilink') ?? '';
+      const rawName = wiki.getAttribute('data-wikilink') ?? '';
       const heading = wiki.getAttribute('data-heading') ?? '';
+      const ref = parseCodeFileRef(rawName);
+      const name = ref.path;
+      const line = Number(wiki.getAttribute('data-line') ?? '') || ref.line;
       // If data-wikilink is an absolute/relative file path (auto-link case),
       // resolve it directly; otherwise fall back to basename search.
       const looksLikePath = name.includes('/') || name.endsWith('.md') || name.endsWith('.pdf') || name.endsWith('.docx');
       if (looksLikePath) {
-        const resolved = knownFilesSet.has(name) ? name : findNoteByName(name)?.path;
-        if (resolved) await openPathAtLine(resolved, 0, heading);
+        const resolved = resolveWorkspaceFile(name);
+        if (resolved) await openPathAtLine(resolved, line, heading);
         else showToast(`${t('editor.noteNotFound', { name })}`, 'error');
       } else {
         const note = findNoteByName(name);
-        if (note) await openPathAtLine(note.path, 0, heading);
+        if (note) await openPathAtLine(note.path, line, heading);
         else showToast(`${t('editor.noteNotFound', { name })}`, 'error');
       }
       return;
@@ -3879,7 +3922,9 @@ graph TD;
             window.open(href, '_blank');
           }
         } else if (href.endsWith('.md') || href.includes('.md#') || !href.includes('://')) {
-          let targetPath = href.split('#')[0];
+          let targetPath = decodeURIComponent(href.split('#')[0]);
+          const hash = href.split('#')[1] ?? '';
+          const line = /^L?\d+$/i.test(hash) ? Number(hash.replace(/^L/i, '')) : 0;
           if (currentFilePath && !currentFilePath.startsWith('vault://')) {
             // Resolve relative links against the file's own directory, NOT workspacePath.
             // currentFilePath can be relative (e.g. "docs/00-README.md") or absolute.
@@ -3908,9 +3953,14 @@ graph TD;
             }
             targetPath = normalized.join('/');
           }
-          const parts = targetPath.split('/');
+          const resolved = resolveWorkspaceFile(targetPath) ?? targetPath;
+          const parts = resolved.split('/');
           const name = parts[parts.length - 1] || 'document.md';
-          openFile({ name, path: targetPath, is_dir: false });
+          if (resolved.toLowerCase().endsWith('.md') || resolved.toLowerCase().endsWith('.markdown')) {
+            await openPathAtLine(resolved, line, '');
+          } else {
+            openFile({ name, path: resolved, is_dir: false });
+          }
         }
       }
       return;

@@ -5,6 +5,12 @@ Format ini mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan 
 
 ---
 
+## [v1.1.4] - 2026-12-09
+### Fixed
+- **Tautan file dengan nomor baris**: inline code seperti `` `bank-produk/file.md #51` `` kini otomatis menjadi tautan yang membuka file pada baris 51. Referensi `#L51`, path relatif terhadap dokumen aktif, dan tautan Markdown `file.md#51` juga didukung.
+
+---
+
 ## [v1.1.3] - 2026-12-09
 ### Fixed
 - **Preview & Split kosong setelah pindah mode**: konten kini dirender ulang saat container preview ter-bind atau mode berubah dari Live/Editor ke Preview/Split. Jalur error juga selalu menulis kartu error ke container yang terlihat.
