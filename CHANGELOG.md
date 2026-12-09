@@ -5,6 +5,14 @@ Format ini mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan 
 
 ---
 
+## [v1.1.3] - 2026-12-09
+### Fixed
+- **Preview & Split kosong setelah pindah mode**: konten kini dirender ulang saat container preview ter-bind atau mode berubah dari Live/Editor ke Preview/Split. Jalur error juga selalu menulis kartu error ke container yang terlihat.
+- **Tabel GFM di Live Smart**: tabel dirender sebagai widget tabel read-only saat kursor di luar tabel, dan kembali ke source Markdown saat kursor masuk. Link serta marker heading/list tidak lagi menampilkan sintaks mentah saat tidak diedit.
+- **Tipografi preview**: lebar baca dibatasi 1100px/78ch, tabel dan blok kode memakai lebar penuh, header tabel sticky, dan padding Split disamakan.
+
+---
+
 ## [v1.1.2] - 2026-11-26
 ### Fixed
 - **Crash "cannot move state from Destroyed" (Windows)**: CAMark crash saat Windows mengakhiri sesinya (shutdown, restart, sign-out, atau installer/updater menutup aplikasi yang sedang berjalan lewat Restart Manager), lalu menampilkan dialog laporan error pada pembukaan berikutnya. Penyebabnya, `tao` 0.35 menandai event loop `Destroyed` pada `WM_ENDSESSION` sementara loop masih berjalan. CAMark kini menangani pesan tersebut sendiri dan keluar dengan bersih.
