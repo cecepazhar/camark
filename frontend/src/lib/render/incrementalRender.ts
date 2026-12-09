@@ -362,6 +362,17 @@ export function patchDomPreview(
   let insertedCount = 0;
   let removedCount = 0;
 
+  // The preview container can hold non-block content: the first-paint `{@html}`
+  // output, an error card, or a full-document innerHTML fallback. Indexing those
+  // nodes against the block list would patch the wrong elements, so start from a
+  // clean slate whenever the children are not our `.preview-block` wrappers.
+  const initialChildren = Array.from(container.children) as HTMLElement[];
+  const isBlockWrapper = (el: Element) =>
+    el.classList.contains('preview-block') && el.hasAttribute('data-block-hash');
+  if (initialChildren.length > 0 && !initialChildren.every(isBlockWrapper)) {
+    container.replaceChildren();
+  }
+
   const existingChildren = Array.from(container.children) as HTMLElement[];
   const minLen = Math.min(existingChildren.length, blocks.length);
 

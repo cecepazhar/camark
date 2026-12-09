@@ -26,7 +26,7 @@
   import { closeBrackets, autocompletion } from '@codemirror/autocomplete';
   import { search } from '@codemirror/search';
   import { Compartment } from '@codemirror/state';
-  import { markdown } from '@codemirror/lang-markdown';
+  import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
   import { oneDark } from '@codemirror/theme-one-dark';
   import { marked } from 'marked';
   import DOMPurify from 'dompurify';
@@ -95,7 +95,7 @@
     registerEditorUndoHandler,
     type EditorApplyMode,
   } from '$lib/stores/documentContext.svelte';
-  import { createLiveMarkdownPlugin } from '$lib/utils/liveMarkdown';
+  import { liveMarkdownExtensions } from '$lib/utils/liveMarkdown';
   import { getRenderCoordinator } from '$lib/render/renderCoordinator';
   import { patchDomPreview } from '$lib/render/incrementalRender';
   import {
@@ -696,6 +696,26 @@ graph TD;
   let editorElement = $state<HTMLDivElement | null>(null);
   let previewElement = $state<HTMLElement | null>(null);
   let previewContainer = $state<HTMLElement | null>(null);
+
+  // Preview lifecycle: `previewContainer` is bound by a conditional branch
+  // (preview / split / compare), and Svelte discards the first-paint `{@html}`
+  // as soon as the binding resolves. renderMarkdown() runs on load and on
+  // typing, but not on a mode switch — without this effect the pane stays
+  // blank after switching from Live/Editor. rawMarkdown is untracked so only
+  // container/mode changes trigger a render (typing goes through scheduleRender).
+  $effect(() => {
+    const container = previewContainer;
+    const mode = viewMode;
+    if (!container || (mode !== 'preview' && mode !== 'split')) return;
+    untrack(() => {
+      if (!rawMarkdown) {
+        container.replaceChildren();
+        return;
+      }
+      void renderMarkdown(rawMarkdown);
+    });
+  });
+
   let editorView = $state<EditorView | null>(null);
 
   const languageCompartment = new Compartment();
@@ -770,7 +790,7 @@ graph TD;
   $effect(() => {
     if (editorView) {
       editorView.dispatch({
-        effects: liveMarkdownCompartment.reconfigure(viewMode === 'live' ? createLiveMarkdownPlugin() : []),
+        effects: liveMarkdownCompartment.reconfigure(viewMode === 'live' ? liveMarkdownExtensions() : []),
       });
     }
   });
@@ -830,7 +850,7 @@ graph TD;
       const m = await import('@codemirror/lang-css');
       return m.css();
     }
-    return markdown();
+    return markdown({ base: markdownLanguage });
   }
 
   function isMarkdownFile(pathOrTitle: string | null): boolean {
@@ -1408,10 +1428,10 @@ graph TD;
           ]),
           highlightActiveLine(),
           lineNumbersCompartment.of(!isMarkdownFile(currentFilePath) && viewMode === 'editor' ? lineNumbers() : []),
-          languageCompartment.of(markdown()),
+          languageCompartment.of(markdown({ base: markdownLanguage })),
           editorThemeCompartment.of(editorThemeFor(appTheme.name)),
           lineWrappingCompartment.of(isZenMode || viewMode === 'live' || isMarkdownFile(currentFilePath) ? EditorView.lineWrapping : []),
-          liveMarkdownCompartment.of(viewMode === 'live' ? createLiveMarkdownPlugin() : []),
+          liveMarkdownCompartment.of(viewMode === 'live' ? liveMarkdownExtensions() : []),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
               rawMarkdown = update.state.doc.toString();
@@ -1932,6 +1952,7 @@ graph TD;
             ],
           }
         );
+        if (previewContainer) previewContainer.innerHTML = renderedHtml;
         return;
       }
 
@@ -1956,9 +1977,13 @@ graph TD;
         renderedHtml = `<div class="my-4 p-3 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-mono">${escapeHtml('Preview render failed: ' + res.error)}</div>`;
       }
       if (previewContainer) {
-        if (res.blocks && res.blocks.length > 0) {
+        if (res.error) {
+          // Always surface the failure in the visible pane; otherwise the
+          // container would keep whatever was there before (or stay empty).
+          previewContainer.innerHTML = renderedHtml;
+        } else if (res.blocks && res.blocks.length > 0) {
           patchDomPreview(previewContainer, res.blocks);
-        } else if (res.error === undefined || res.error === null) {
+        } else {
           // Container already bound (Svelte removed the first-paint {@html}),
           // but no per-block payload arrived — fall back to a full innerHTML
           // so the preview never silently goes blank.
@@ -4841,12 +4866,8 @@ graph TD;
         {#if showSplitPreview}
           <!-- Split side-by-side: Document A (left) + Document B (right) -->
           <div class="flex w-full h-full overflow-hidden">
-            <div class="w-1/2 min-w-0 overflow-y-auto p-8 sm:p-10">
-              <div bind:this={previewContainer} class="preview-blocks-container">
-                {#if !previewContainer}
-                  {@html renderedHtml}
-                {/if}
-              </div>
+            <div class="w-1/2 min-w-0 overflow-y-auto p-4">
+              <div bind:this={previewContainer} class="preview-blocks-container" data-preview-pane="compare-a"></div>
             </div>
             <div class="w-1/2 min-w-0 border-l border-neutral-200 dark:border-neutral-800 overflow-y-auto">
               <div class="h-8 px-3 bg-neutral-100 dark:bg-[#161616] border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-xs font-mono text-neutral-500 select-none sticky top-0 z-10">
@@ -4872,11 +4893,7 @@ graph TD;
             </div>
           </div>
         {:else}
-          <div bind:this={previewContainer} class="preview-blocks-container">
-            {#if !previewContainer}
-              {@html renderedHtml}
-            {/if}
-          </div>
+          <div bind:this={previewContainer} class="preview-blocks-container" data-preview-pane="main"></div>
         {/if}
       {/if}
 
@@ -6459,6 +6476,72 @@ graph TD;
   }
   :global(html:not(.dark) .cm-live-mode .cm-live-hr) {
     border-top-color: rgba(0, 0, 0, 0.1) !important;
+  }
+
+  /* Live Smart GFM tables: read-only block widget, scrolls horizontally when
+     the table is wider than the editor column. */
+  :global(.cm-live-mode .cm-live-table) {
+    margin: 1.25rem 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.65rem;
+    overflow-x: auto;
+    background: rgba(255, 255, 255, 0.01);
+  }
+  :global(html:not(.dark) .cm-live-mode .cm-live-table) {
+    border-color: #e2e8f0;
+    background: #ffffff;
+  }
+  :global(.cm-live-mode .cm-live-table table) {
+    width: 100%;
+    min-width: 420px;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    text-align: left;
+  }
+  :global(.cm-live-mode .cm-live-table th) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.6rem 1rem;
+    font-weight: 600;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    background: rgba(6, 182, 212, 0.08);
+    color: #22d3ee;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  :global(html:not(.dark) .cm-live-mode .cm-live-table th) {
+    background: #ecfeff;
+    color: #0891b2;
+    border-bottom-color: #cffafe;
+  }
+  :global(.cm-live-mode .cm-live-table td) {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  :global(html:not(.dark) .cm-live-mode .cm-live-table td) {
+    border-bottom-color: #f1f5f9;
+  }
+  :global(.cm-live-mode .cm-live-table tr:nth-child(even) td) {
+    background: rgba(255, 255, 255, 0.02);
+  }
+  :global(html:not(.dark) .cm-live-mode .cm-live-table tr:nth-child(even) td) {
+    background: #f8fafc;
+  }
+  :global(.cm-live-mode .cm-live-table tr:last-child td) {
+    border-bottom: none;
+  }
+  :global(.cm-live-mode .cm-live-table-fallback) {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 0.85em !important;
+    white-space: pre-wrap;
   }
 
   /* ---- Stage A: callouts, footnotes, wikilinks, frontmatter, syntax tokens ---- */

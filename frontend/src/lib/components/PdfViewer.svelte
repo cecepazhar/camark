@@ -163,7 +163,7 @@
       <span class="w-px h-4 bg-neutral-300 dark:bg-neutral-700 mx-1"></span>
       <input
         type="text"
-        {value}
+        value={searchQuery}
         oninput={(e) => (searchQuery = (e.target as HTMLInputElement).value)}
         onkeydown={(e) => e.key === 'Enter' && doSearch()}
         placeholder={t('pdfViewer.searchPlaceholder')}
@@ -187,7 +187,7 @@
         <p class="text-neutral-500 text-xs font-mono max-w-md break-all">{loadError}</p>
       </div>
     {:else}
-      <canvas {canvas} class="shadow-lg bg-white" ></canvas>
+      <canvas bind:this={canvas} class="shadow-lg bg-white" ></canvas>
     {/if}
   </div>
 </div>

@@ -158,6 +158,24 @@ describe('Incremental Render Engine (P-03)', () => {
     expect(getKatexCacheStats().size).toBe(initialStats.size);
   });
 
+  it('clears non-block children (first-paint HTML / error card) before patching', async () => {
+    const container = document.createElement('div');
+    // Simulate stale direct children: first-paint prose plus an error card.
+    container.innerHTML = '<p>first paint</p><div class="error-card">boom</div><span>sibling</span>';
+
+    const res = await cache.renderDocumentIncremental('# Title\n\nParagraph body');
+    const stats = patchDomPreview(container, res.blocks);
+
+    expect(stats.insertedCount).toBe(res.blocks.length);
+    expect(container.children.length).toBe(res.blocks.length);
+    expect(
+      Array.from(container.children).every((el) =>
+        el.classList.contains('preview-block') && el.hasAttribute('data-block-hash')
+      )
+    ).toBe(true);
+    expect(container.textContent).toContain('Paragraph body');
+  });
+
   it('DOM patcher correctly adds and removes block elements when block count changes', async () => {
     const docA = '# Title\n\nParagraph 1\n\nParagraph 2';
     const docB = '# Title\n\nParagraph 1\n\nParagraph 1.5\n\nParagraph 2\n\nParagraph 3';
