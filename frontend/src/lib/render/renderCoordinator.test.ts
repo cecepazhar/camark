@@ -110,6 +110,22 @@ describe('RenderCoordinator (P-02 Off-thread Parsing)', () => {
     coordinator.terminate();
   });
 
+  it('falls back to main-thread rendering when a worker never responds', async () => {
+    const mockWorker: IWorkerLike = {
+      postMessage: vi.fn(),
+      addEventListener: vi.fn(),
+      terminate: vi.fn(),
+    };
+
+    const coordinator = new RenderCoordinator(mockWorker);
+    const result = await coordinator.render('# Timeout fallback\n\nBody text');
+
+    expect(result.isStale).toBe(false);
+    expect(result.html).toContain('Timeout fallback');
+    expect(mockWorker.terminate).toHaveBeenCalled();
+    coordinator.terminate();
+  });
+
   it('handles worker errors gracefully without crashing', () => {
     let messageHandler: ((event: MessageEvent<any>) => void) | null = null;
     const mockWorker: IWorkerLike = {

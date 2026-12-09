@@ -10,6 +10,7 @@ Format ini mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan 
 - **Preview & Split kosong setelah pindah mode**: konten kini dirender ulang saat container preview ter-bind atau mode berubah dari Live/Editor ke Preview/Split. Jalur error juga selalu menulis kartu error ke container yang terlihat.
 - **Tabel GFM di Live Smart**: tabel dirender sebagai widget tabel read-only saat kursor di luar tabel, dan kembali ke source Markdown saat kursor masuk. Link serta marker heading/list tidak lagi menampilkan sintaks mentah saat tidak diedit.
 - **Tipografi preview**: lebar baca dibatasi 1100px/78ch, tabel dan blok kode memakai lebar penuh, header tabel sticky, dan padding Split disamakan.
+- **Fallback worker render**: jika Web Worker parser gagal atau tidak merespons dalam 1,5 detik, preview otomatis dirender di main thread; CSP juga mengizinkan `worker-src 'self' blob:`.
 
 ---
 
