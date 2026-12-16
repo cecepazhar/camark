@@ -2199,6 +2199,18 @@
           "markdownDescription": "Enables the set_performance_prefs command without any pre-configured scope."
         },
         {
+          "description": "Enables the splash_ready command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-splash-ready",
+          "markdownDescription": "Enables the splash_ready command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the splash_step command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-splash-step",
+          "markdownDescription": "Enables the splash_step command without any pre-configured scope."
+        },
+        {
           "description": "Enables the submit_crash_report command without any pre-configured scope.",
           "type": "string",
           "const": "allow-submit-crash-report",
@@ -2575,6 +2587,18 @@
           "type": "string",
           "const": "deny-set-performance-prefs",
           "markdownDescription": "Denies the set_performance_prefs command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the splash_ready command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-splash-ready",
+          "markdownDescription": "Denies the splash_ready command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the splash_step command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-splash-step",
+          "markdownDescription": "Denies the splash_step command without any pre-configured scope."
         },
         {
           "description": "Denies the submit_crash_report command without any pre-configured scope.",
