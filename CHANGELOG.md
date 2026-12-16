@@ -5,6 +5,12 @@ Format ini mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan 
 
 ---
 
+## [v1.1.5] - 2026-12-16
+### Added
+- **Splash window ala CAFramework**: kartu frameless gelap dengan logo bernapas, nama CAMark, tagline, badge versi dari package info, progress bar cyan, dan footer "Cecep Azhar - Founder Fathforce Studio" / "www.fathforce.com". Jendela splash terpisah muncul sebelum jendela utama; langkah boot diteruskan lewat `splash_step`, dan `splash_ready` menampilkan jendela utama yang maximized. In-page boot splash tetap dipakai sebagai fallback/overlay.
+
+---
+
 ## [v1.1.4] - 2026-12-09
 ### Fixed
 - **Tautan file dengan nomor baris**: inline code seperti `` `bank-produk/file.md #51` `` kini otomatis menjadi tautan yang membuka file pada baris 51. Referensi `#L51`, path relatif terhadap dokumen aktif, dan tautan Markdown `file.md#51` juga didukung.

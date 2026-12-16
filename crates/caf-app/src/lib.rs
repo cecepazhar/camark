@@ -21,6 +21,7 @@
 )]
 
 mod commands;
+mod splash;
 pub mod exporter;
 pub mod fs_watcher;
 pub mod fs_workspace;
@@ -152,6 +153,15 @@ pub fn run_with_start(_start: std::time::Instant) {
     }
 
     let app = builder
+        // splash.html selesai dimuat -> baru tampilkan jendela splash (tidak ada kilatan kosong).
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                && webview.label() == splash::LABEL
+            {
+                use tauri::Manager;
+                splash::page_loaded(webview.app_handle());
+            }
+        })
         .setup(move |app| {
             #[cfg(target_os = "android")]
             {
@@ -161,7 +171,9 @@ pub fn run_with_start(_start: std::time::Instant) {
                 }
             }
 
-            window::create_main_window(app)?;
+            // Splash dulu (muncul lebih cepat), lalu jendela utama yang tersembunyi sampai siap.
+            let splash_window = splash::create(app);
+            window::create_main_window(app, splash_window)?;
 
             #[cfg(desktop)]
             app.handle()
@@ -170,27 +182,31 @@ pub fn run_with_start(_start: std::time::Instant) {
             #[cfg(target_os = "linux")]
             {
                 use tauri::Manager;
-                if let Some(window) = app.get_webview_window("main") {
-                    window
-                        .with_webview(|webview| {
-                            use webkit2gtk::{SettingsExt, WebViewExt};
-                            let inner = webview.inner();
-                            if let Some(settings) = inner.settings() {
-                                // Settings → Performance → GPU acceleration. Off means
-                                // WebKit composites in software: less GPU memory, more CPU.
-                                // On keeps WebKit's own default policy. Applies on restart.
-                                let enable_gpu = caf_core::prefs::load_performance_prefs()
-                                    .map(|p| p.gpu_acceleration)
-                                    .unwrap_or(true);
-                                settings.set_enable_webgl(enable_gpu);
-                                if !enable_gpu {
-                                    settings.set_hardware_acceleration_policy(
-                                        webkit2gtk::HardwareAccelerationPolicy::Never,
-                                    );
+                // Terapkan preferensi GPU ke semua webview (main + splash) agar perilaku
+                // rendering konsisten di kedua jendela.
+                for label in ["main", splash::LABEL] {
+                    if let Some(window) = app.get_webview_window(label) {
+                        window
+                            .with_webview(|webview| {
+                                use webkit2gtk::{SettingsExt, WebViewExt};
+                                let inner = webview.inner();
+                                if let Some(settings) = inner.settings() {
+                                    // Settings → Performance → GPU acceleration. Off means
+                                    // WebKit composites in software: less GPU memory, more CPU.
+                                    // On keeps WebKit's own default policy. Applies on restart.
+                                    let enable_gpu = caf_core::prefs::load_performance_prefs()
+                                        .map(|p| p.gpu_acceleration)
+                                        .unwrap_or(true);
+                                    settings.set_enable_webgl(enable_gpu);
+                                    if !enable_gpu {
+                                        settings.set_hardware_acceleration_policy(
+                                            webkit2gtk::HardwareAccelerationPolicy::Never,
+                                        );
+                                    }
                                 }
-                            }
-                        })
-                        .ok();
+                            })
+                            .ok();
+                    }
                 }
             }
 
@@ -206,6 +222,8 @@ pub fn run_with_start(_start: std::time::Instant) {
             commands::window_close,
             commands::window_show,
             commands::window_start_dragging,
+            commands::splash_ready,
+            commands::splash_step,
             commands::is_vault_initialized,
             commands::validate_vault_password,
             commands::lock_vault,

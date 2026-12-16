@@ -9,10 +9,32 @@ use tauri::WebviewWindow;
 
 /// Appended to configured browser args when user turned GPU acceleration off in
 /// Settings -> Performance: software rendering, less memory, more CPU.
-#[cfg(target_os = "windows")]
 const NO_GPU_ARGS: &str = " --disable-gpu --disable-gpu-compositing";
 
-pub fn create_main_window(app: &tauri::App) -> tauri::Result<WebviewWindow> {
+/// Argumen Chromium untuk SEMUA webview aplikasi. WebView2 berbagi satu environment per
+/// folder data: webview kedua (jendela splash) dengan argumen berbeda gagal dibuat,
+/// jadi jendela splash dan jendela utama wajib memakai argumen yang sama.
+pub fn browser_args(app: &tauri::App) -> Option<String> {
+    let base = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .and_then(|w| w.additional_browser_args.clone());
+    let gpu = prefs::load_performance_prefs()
+        .map(|p| p.gpu_acceleration)
+        .unwrap_or(false);
+    // Di Linux preferensi GPU diterapkan lewat webkit settings di setup ( Lihat lib.rs),
+    // jadi argumen Chromium tambahan hanya dipakai di Windows seperti sebelumnya.
+    let no_gpu = !gpu && cfg!(target_os = "windows");
+    match (base, no_gpu) {
+        (base, true) => Some(format!("{} {NO_GPU_ARGS}", base.unwrap_or_default())),
+        (base, false) => base,
+    }
+}
+
+pub fn create_main_window(app: &tauri::App, splash_window: bool) -> tauri::Result<WebviewWindow> {
     let config = app
         .config()
         .app
@@ -22,39 +44,36 @@ pub fn create_main_window(app: &tauri::App) -> tauri::Result<WebviewWindow> {
         .cloned()
         .ok_or(tauri::Error::WindowNotFound)?;
 
-    #[allow(unused_mut)]
-    let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .initialization_script(crate::splash::init_script(app.handle(), splash_window));
     // CAMark is a document studio; open it maximized so the editor + side panels
     // get full space by default. Users can still restore to the last size manually.
     builder = builder.maximized(true);
-    if !prefs::load_performance_prefs()
-        .map(|p| p.gpu_acceleration)
-        .unwrap_or(false)
-    {
-        #[cfg(target_os = "windows")]
-        {
-            let base = config.additional_browser_args.clone().unwrap_or_default();
-            builder = builder.additional_browser_args(&format!("{base} {NO_GPU_ARGS}"));
-        }
+    // Saat splash berjalan di jendela terpisah, jendela utama baru tampil setelah
+    // frontend siap (lihat splash.rs). Tanpa splash, tauri.conf.json sudah visible: false
+    // dan reveal tetap memakai page-load event seperti sebelumnya.
+    if splash_window {
+        builder = builder.visible(false);
+    }
+    if let Some(args) = browser_args(app) {
+        builder = builder.additional_browser_args(&args);
     }
 
-    // The window starts hidden (tauri.conf.json `visible: false`) on the app's dark background
-    // and is shown — already maximized — once the page, whose first paint is the boot splash,
-    // has loaded. The user never sees WebView2's blank surface or a 1200x800 frame that then
-    // jumps to full screen. A timer shows it anyway if the load event never arrives.
-    builder = builder.on_page_load(|webview, payload| {
-        if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-            let _ = webview.maximize();
-            let _ = webview.show();
-            let _ = webview.set_focus();
-        }
-    });
+    if !splash_window {
+        builder = builder.on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                let _ = webview.maximize();
+                let _ = webview.show();
+                let _ = webview.set_focus();
+            }
+        });
+    }
 
     let window = builder.build()?;
     // Some Wayland compositors ignore the maximized hint on an unmapped window. `maximize`
     // is one-way (never a toggle), so asking again after build is safe.
     let _ = window.maximize();
-    {
+    if !splash_window {
         let w = window.clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(2500)).await;

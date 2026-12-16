@@ -2,7 +2,7 @@
 name = "CAMark"
 slug = "camark"
 bundle_id = "com.fathforce.camark"
-version = "1.1.4"
+version = "1.1.5"
 accent_color = "cyan"
 error_prefix = "CMRK"
 description = "High-Performance, Local-First & Zero-Knowledge Markdown Studio"
@@ -19,6 +19,18 @@ min_height = 600
 [security]
 master_password_required = true
 profile_pin_enabled = true
+
+[splash]
+# Kartu splash bergaya CAFramework: jendela kecil frameless di desktop, overlay di web/Android.
+# Tampil minimal min_ms dan paling lama max_ms, lalu jendela utama tampil maximized.
+enabled = true
+min_ms = 3000
+max_ms = 5000
+width = 560
+height = 340
+radius = 20
+tagline = "Zero-knowledge Markdown studio"
+maximize_main = true
 
 [modules]
 sample_slice_enabled = true

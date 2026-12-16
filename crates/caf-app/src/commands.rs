@@ -61,6 +61,19 @@ pub async fn window_start_dragging(#[allow(unused_variables)] window: tauri::Win
     let _ = window.start_dragging();
 }
 
+/// Splash: frontend jendela utama sudah siap. Rust menampilkan jendela utama begitu splash
+/// terlihat minimal `[splash] min_ms` (lihat `splash.rs`).
+#[tauri::command]
+pub async fn splash_ready(app: tauri::AppHandle) {
+    crate::splash::ready(&app);
+}
+
+/// Splash: teruskan langkah boot (teks + persen 0-100) ke kartu splash.
+#[tauri::command]
+pub async fn splash_step(app: tauri::AppHandle, text: String, pct: Option<f64>) {
+    crate::splash::step(&app, &text, pct);
+}
+
 // Vault & Security commands
 #[tauri::command]
 pub async fn is_vault_initialized() -> Result<bool, CafError> {

@@ -13,6 +13,8 @@ const COMMANDS: &[&str] = &[
     "window_close",
     "window_show",
     "window_start_dragging",
+    "splash_ready",
+    "splash_step",
     // Vault & Security
     "is_vault_initialized",
     "validate_vault_password",

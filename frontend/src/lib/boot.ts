@@ -1,11 +1,21 @@
-// Drives the boot splash defined inline in app.html. The splash stays up while the app warms
-// up (at least MIN_MS so it never flickers, never more than MAX_MS — app.html enforces the cap
-// on its own too, so a stuck promise can never keep the user waiting).
+// Drives the boot splash. Desktop: CAFramework-style native splash window gets every step via
+// `splash_step`, and `splash_ready` tells Rust to reveal the main window. The in-page boot
+// splash in app.html stays as the fallback/overlay when the native window could not be created.
 
+import { invoke } from '@tauri-apps/api/core';
+
+type SplashMode = 'window' | 'overlay';
+type SplashConfig = { mode: SplashMode; minMs: number; maxMs: number; enabled: boolean };
 const MIN_MS = 1000;
 const MAX_MS = 2800;
 
-type BootApi = { start: number; lang?: string; step: (text: string, pct?: number) => void; done: () => void };
+type BootApi = {
+  start: number;
+  lang?: string;
+  config?: SplashConfig;
+  step: (text: string, pct?: number) => void;
+  done: () => void;
+};
 
 // The splash runs before i18n is loaded, so its few lines are kept here.
 const STEPS = {
@@ -56,8 +66,26 @@ export async function finishBoot(): Promise<void> {
   const boot = api();
   if (!boot || finished) return;
   finished = true;
-  await Promise.race([warmUp(boot.step, boot.lang), sleep(MAX_MS)]);
+
+  const cfg: SplashConfig = boot.config ?? { mode: 'overlay', minMs: MIN_MS, maxMs: MAX_MS, enabled: true };
+  const windowMode = cfg.mode === 'window';
+  // Panggilan ke jendela splash dirangkai berurutan supaya teks langkah tidak tertukar.
+  let chain: Promise<unknown> = Promise.resolve();
+  const step = (text: string, pct?: number) => {
+    if (windowMode) chain = chain.then(() => invoke('splash_step', { text, pct: pct ?? null })).catch(() => {});
+    else boot.step(text, pct);
+  };
+
+  await Promise.race([warmUp(step, boot.lang), sleep(cfg.maxMs || MAX_MS)]);
+
+  if (windowMode) {
+    // Rust yang menahan splash sampai min_ms lalu menampilkan jendela utama.
+    boot.done();
+    await chain;
+    await invoke('splash_ready').catch(() => {});
+    return;
+  }
   const elapsed = performance.now() - boot.start;
-  if (elapsed < MIN_MS) await sleep(MIN_MS - elapsed);
+  if (cfg.enabled && elapsed < cfg.minMs) await sleep(cfg.minMs - elapsed);
   boot.done();
 }
