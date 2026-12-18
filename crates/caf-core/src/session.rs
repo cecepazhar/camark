@@ -63,6 +63,22 @@ pub fn clear_current_session() -> Result<(), CafError> {
     Ok(())
 }
 
+pub fn current_profile_id() -> Result<String, CafError> {
+    get_current_session().map(|s| s.profile_id)
+}
+
+pub fn current_role() -> Result<String, CafError> {
+    get_current_session().map(|s| s.role)
+}
+
+pub fn is_super() -> bool {
+    current_role().map(|r| r == "super_admin").unwrap_or(false)
+}
+
+pub fn is_owner_role() -> bool {
+    current_role().map(|r| r == "owner").unwrap_or(false)
+}
+
 impl SessionManager {
     pub fn set_session(&mut self, session: Session) {
         self.active_session = Some(session);

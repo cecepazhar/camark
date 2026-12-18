@@ -1,6 +1,6 @@
 //! Zero-Knowledge Argon2id Vault Manager.
 
-use crate::error::{CafError, DbError, VaultError};
+use crate::error::{AuthError, CafError, DbError, VaultError};
 use argon2::{
     Argon2, Params, Version,
     password_hash::rand_core::{OsRng, RngCore},
@@ -52,9 +52,15 @@ pub fn lock() {
     if let Some(mut key) = guard.take() {
         key.zeroize();
     }
+    let _ = crate::session::clear_current_session();
 }
 
 pub fn reset_vault() -> Result<(), CafError> {
+    if let Ok(sess) = crate::session::get_current_session() {
+        if sess.role != "owner" {
+            return Err(CafError::Auth(AuthError::PermissionDenied));
+        }
+    }
     let data_dir = crate::paths::resolve_data_dir()?.path;
 
     {
@@ -154,6 +160,7 @@ pub fn validate_password(password: &str) -> Result<bool, CafError> {
 
         let _ = crate::db::open()?;
         let _ = crate::audit::log_event("VAULT_INIT", None, "Vault initialized");
+        let _ = crate::session::clear_current_session();
         return Ok(true);
     }
 
@@ -168,6 +175,7 @@ pub fn validate_password(password: &str) -> Result<bool, CafError> {
 
         let _ = crate::db::open()?;
         let _ = crate::audit::log_event("VAULT_UNLOCK", None, "Vault unlocked");
+        let _ = crate::session::clear_current_session();
         Ok(true)
     } else {
         Err(vault_err("Master password salah."))
@@ -175,6 +183,11 @@ pub fn validate_password(password: &str) -> Result<bool, CafError> {
 }
 
 pub fn change_master_password(old_pass: &str, new_pass: &str) -> Result<(), CafError> {
+    if let Ok(sess) = crate::session::get_current_session() {
+        if sess.role != "owner" {
+            return Err(CafError::Auth(AuthError::PermissionDenied));
+        }
+    }
     if old_pass == new_pass {
         return Err(vault_err("Master password baru harus berbeda."));
     }

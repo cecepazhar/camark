@@ -1,7 +1,7 @@
 //! Notes module — sample vertical slice demonstrating sync-ready conventions.
 
 use crate::db;
-use crate::error::{CafError, DbError};
+use crate::error::{AuthError, CafError, DbError};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -31,7 +31,11 @@ pub struct NoteInput {
     pub owner_profile_id: String,
 }
 
-pub fn list_notes(caller_profile_id: &str, is_super: bool) -> Result<Vec<NoteRecord>, CafError> {
+pub fn list_notes() -> Result<Vec<NoteRecord>, CafError> {
+    let session = crate::session::get_current_session()?;
+    let caller_profile_id = session.profile_id.clone();
+    let is_super = crate::session::is_super();
+
     let conn = db::open()?;
     let scope_clause = crate::visibility::sql_scope(is_super);
     let sql = format!(
@@ -74,7 +78,7 @@ pub fn list_notes(caller_profile_id: &str, is_super: bool) -> Result<Vec<NoteRec
         }
     } else {
         let rows = stmt
-            .query_map([caller_profile_id], map_fn)
+            .query_map([caller_profile_id.as_str()], map_fn)
             .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
         for row in rows {
             notes.push(row.map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?);
@@ -87,12 +91,14 @@ pub fn list_notes(caller_profile_id: &str, is_super: bool) -> Result<Vec<NoteRec
 /// Full-text search over notes using SQLite FTS5 index.
 pub fn search_notes(
     query: &str,
-    caller_profile_id: &str,
-    is_super: bool,
 ) -> Result<Vec<NoteRecord>, CafError> {
+    let session = crate::session::get_current_session()?;
+    let caller_profile_id = session.profile_id.clone();
+    let is_super = crate::session::is_super();
+
     let clean_query = query.trim();
     if clean_query.is_empty() {
-        return list_notes(caller_profile_id, is_super);
+        return list_notes();
     }
 
     let conn = db::open()?;
@@ -106,7 +112,7 @@ pub fn search_notes(
         .collect();
 
     if terms.is_empty() {
-        return list_notes(caller_profile_id, is_super);
+        return list_notes();
     }
     let fts_query = terms.join(" ");
 
@@ -154,7 +160,7 @@ pub fn search_notes(
             .prepare(sql)
             .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
         let rows = stmt
-            .query_map([&fts_query, caller_profile_id], map_fn)
+            .query_map([&fts_query, &caller_profile_id], map_fn)
             .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
         for row in rows {
             notes.push(row.map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?);
@@ -164,7 +170,26 @@ pub fn search_notes(
     Ok(notes)
 }
 
-pub fn save_note(input: NoteInput, caller_profile_id: &str) -> Result<NoteRecord, CafError> {
+pub fn save_note(input: NoteInput) -> Result<NoteRecord, CafError> {
+    let session = crate::session::get_current_session()?;
+    let caller_profile_id = session.profile_id.clone();
+    let is_owner = session.role == "owner";
+
+    // Owner-only: modifying a note owned by another profile requires owner role.
+    if let Some(existing_id) = &input.id {
+        let conn = db::open()?;
+        let existing_owner: String = conn
+            .query_row(
+                "SELECT owner_profile_id FROM notes WHERE id = ?1 AND deleted_at IS NULL",
+                [existing_id.as_str()],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|_| existing_id.clone());
+        if existing_owner != caller_profile_id && !is_owner {
+            return Err(CafError::Auth(AuthError::PermissionDenied));
+        }
+    }
+
     let mut conn = db::open()?;
     let tx = conn
         .transaction()
@@ -263,7 +288,11 @@ pub fn save_note(input: NoteInput, caller_profile_id: &str) -> Result<NoteRecord
     })
 }
 
-pub fn delete_note(id: &str, caller_profile_id: &str) -> Result<(), CafError> {
+pub fn delete_note(id: &str) -> Result<(), CafError> {
+    let session = crate::session::get_current_session()?;
+    let caller_profile_id = session.profile_id.clone();
+    let is_owner = session.role == "owner";
+
     let mut conn = db::open()?;
     let tx = conn
         .transaction()
@@ -272,13 +301,17 @@ pub fn delete_note(id: &str, caller_profile_id: &str) -> Result<(), CafError> {
     let now = Utc::now().to_rfc3339();
     let device_id = crate::paths::device_id().unwrap_or_else(|_| "device-local".into());
 
-    let (rev, visibility): (i64, String) = tx
+    let (rev, visibility, owner_profile_id): (i64, String, String) = tx
         .query_row(
-            "SELECT rev, visibility FROM notes WHERE id = ?1 AND deleted_at IS NULL",
+            "SELECT rev, visibility, owner_profile_id FROM notes WHERE id = ?1 AND deleted_at IS NULL",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .map_err(|e| CafError::Db(DbError::Generic(format!("Note not found: {e}"))))?;
+
+    if owner_profile_id != caller_profile_id && !is_owner {
+        return Err(CafError::Auth(AuthError::PermissionDenied));
+    }
 
     let new_rev = rev + 1;
     tx.execute(
@@ -318,6 +351,7 @@ mod tests {
     fn test_note_lifecycle_and_changelog() {
         let _guard = crate::test_support::isolated_data_dir("notes_lifecycle_test");
         crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
+        let _ = crate::session::set_current_session(crate::session::Session::new("user-1", "owner"));
 
         // 1. Create note
         let created = save_note(
@@ -329,7 +363,6 @@ mod tests {
                 visibility: Some("shared".into()),
                 owner_profile_id: "user-1".into(),
             },
-            "user-1",
         )
         .expect("save note");
 
@@ -337,7 +370,7 @@ mod tests {
         assert_eq!(created.title, "Belajar Rust CAMark");
 
         // 2. List note
-        let list = list_notes("user-1", false).expect("list notes");
+        let list = list_notes().expect("list notes");
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].id, created.id);
 
@@ -351,7 +384,6 @@ mod tests {
                 visibility: Some("shared".into()),
                 owner_profile_id: "user-1".into(),
             },
-            "user-1",
         )
         .expect("update note");
 
@@ -359,15 +391,56 @@ mod tests {
         assert_eq!(updated.title, "Belajar Rust CAMark - Updated");
 
         // 4. Delete note
-        delete_note(&created.id, "user-1").expect("delete note");
-        let list_after = list_notes("user-1", false).expect("list after delete");
+        delete_note(&created.id).expect("delete note");
+        let list_after = list_notes().expect("list after delete");
         assert!(list_after.is_empty());
     }
 
     #[test]
+    fn test_profile_b_cannot_read_or_modify_private_note_of_a() {
+        let _guard = crate::test_support::isolated_data_dir("notes_access_control_test");
+        crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
+
+        // Profile A creates a private note.
+        let _ = crate::session::set_current_session(crate::session::Session::new("profile_A", "member"));
+        let created = save_note(NoteInput {
+            id: None,
+            title: "A private note".into(),
+            content: "secret".into(),
+            tags: vec![],
+            visibility: Some("private".into()),
+            owner_profile_id: "profile_A".into(),
+        })
+        .expect("A creates private note");
+
+        // Profile B must not see A's private note.
+        let _ = crate::session::set_current_session(crate::session::Session::new("profile_B", "member"));
+        let list = list_notes().expect("B lists notes");
+        assert!(
+            !list.iter().any(|n| n.id == created.id),
+            "B must not read A's private note"
+        );
+
+        // Profile B must not update A's private note.
+        let update_res = save_note(NoteInput {
+            id: Some(created.id.clone()),
+            title: "tampered".into(),
+            content: "tampered".into(),
+            tags: vec![],
+            visibility: Some("private".into()),
+            owner_profile_id: "profile_A".into(),
+        });
+        assert!(update_res.is_err(), "B must not modify A's private note");
+
+        // Profile B must not delete A's private note.
+        let delete_res = delete_note(&created.id);
+        assert!(delete_res.is_err(), "B must not delete A's private note");
+    }
+    #[test]
     fn test_notes_fts5_search_and_triggers() {
         let _guard = crate::test_support::isolated_data_dir("notes_fts5_test");
         crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
+        let _ = crate::session::set_current_session(crate::session::Session::new("user-fts", "owner"));
 
         // 1. Insert notes with different contents
         let note1 = save_note(
@@ -379,7 +452,6 @@ mod tests {
                 visibility: Some("shared".into()),
                 owner_profile_id: "user-fts".into(),
             },
-            "user-fts",
         )
         .expect("save note 1");
 
@@ -392,22 +464,21 @@ mod tests {
                 visibility: Some("shared".into()),
                 owner_profile_id: "user-fts".into(),
             },
-            "user-fts",
         )
         .expect("save note 2");
 
         // 2. FTS5 search match title & content
-        let results = search_notes("SQLite FTS5", "user-fts", false).expect("search notes");
+        let results = search_notes("SQLite FTS5").expect("search notes");
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].id, note1.id);
 
-        let results_arch = search_notes("Architecture", "user-fts", false).expect("search notes");
+        let results_arch = search_notes("Architecture").expect("search notes");
         assert_eq!(results_arch.len(), 1);
         assert_eq!(results_arch[0].id, note1.id);
 
         // 3. FTS5 search non-matching term
         let no_results =
-            search_notes("Kubernetes", "user-fts", false).expect("search non-matching");
+            search_notes("Kubernetes").expect("search non-matching");
         assert!(no_results.is_empty());
 
         // 4. Update note and verify FTS5 reflects change
@@ -420,23 +491,22 @@ mod tests {
                 visibility: Some("shared".into()),
                 owner_profile_id: "user-fts".into(),
             },
-            "user-fts",
         )
         .expect("update note 1");
 
-        let old_search = search_notes("SQLite", "user-fts", false).expect("search old keyword");
+        let old_search = search_notes("SQLite").expect("search old keyword");
         assert!(
             old_search.is_empty(),
             "Old content should be deleted from FTS5 index"
         );
 
-        let new_search = search_notes("Raft", "user-fts", false).expect("search new keyword");
+        let new_search = search_notes("Raft").expect("search new keyword");
         assert_eq!(new_search.len(), 1);
         assert_eq!(new_search[0].id, note1.id);
 
         // 5. Delete note and verify FTS5 removed
-        delete_note(&note1.id, "user-fts").expect("delete note");
-        let search_after_del = search_notes("Raft", "user-fts", false).expect("search deleted");
+        delete_note(&note1.id).expect("delete note");
+        let search_after_del = search_notes("Raft").expect("search deleted");
         assert!(
             search_after_del.is_empty(),
             "Deleted note must not appear in FTS5 search"

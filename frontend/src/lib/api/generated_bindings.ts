@@ -61,24 +61,24 @@ export async function invoke_listProfiles(): Promise<any[]> {
   return invoke('list_profiles');
 }
 
-export async function invoke_saveProfile(input: any, callerProfileId: string): Promise<any> {
-  return invoke('save_profile', { input: input, callerProfileId: callerProfileId });
+export async function invoke_saveProfile(input: any): Promise<any> {
+  return invoke('save_profile', { input: input });
 }
 
 export async function invoke_verifyPin(profileId: string, pin: string): Promise<boolean> {
   return invoke('verify_pin', { profileId: profileId, pin: pin });
 }
 
-export async function invoke_listNotes(callerProfileId: string, isOwner: boolean): Promise<any[]> {
-  return invoke('list_notes', { callerProfileId: callerProfileId, isOwner: isOwner });
+export async function invoke_listNotes(): Promise<any[]> {
+  return invoke('list_notes', {});
 }
 
-export async function invoke_saveNote(input: any, callerProfileId: string): Promise<any> {
-  return invoke('save_note', { input: input, callerProfileId: callerProfileId });
+export async function invoke_saveNote(input: any): Promise<any> {
+  return invoke('save_note', { input: input });
 }
 
-export async function invoke_deleteNote(id: string, callerProfileId: string): Promise<any> {
-  return invoke('delete_note', { id: id, callerProfileId: callerProfileId });
+export async function invoke_deleteNote(id: string): Promise<any> {
+  return invoke('delete_note', { id: id });
 }
 
 export async function invoke_getAiSettings(): Promise<any> {

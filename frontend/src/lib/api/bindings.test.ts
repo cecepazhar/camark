@@ -47,11 +47,8 @@ describe('Frontend API Bindings Unit Tests (F7.5)', () => {
 
   it('notes: listNotes, saveNote, deleteNote work through typed IPC bindings', async () => {
     mockInvoke.mockResolvedValueOnce([]);
-    await notesApi.listNotes('prof_1', true);
-    expect(mockInvoke).toHaveBeenCalledWith('list_notes', {
-      callerProfileId: 'prof_1',
-      isOwner: true
-    });
+    await notesApi.listNotes();
+    expect(mockInvoke).toHaveBeenCalledWith('list_notes', {});
 
     const noteInput = {
       title: 'Hello',
@@ -59,17 +56,15 @@ describe('Frontend API Bindings Unit Tests (F7.5)', () => {
       visibility: 'shared'
     };
     mockInvoke.mockResolvedValueOnce({ id: '1', ...noteInput });
-    await notesApi.saveNote(noteInput, 'prof_1');
+    await notesApi.saveNote(noteInput);
     expect(mockInvoke).toHaveBeenCalledWith('save_note', {
-      input: noteInput,
-      callerProfileId: 'prof_1'
+      input: noteInput
     });
 
     mockInvoke.mockResolvedValueOnce(undefined);
-    await notesApi.deleteNote('1', 'prof_1');
+    await notesApi.deleteNote('1');
     expect(mockInvoke).toHaveBeenCalledWith('delete_note', {
-      id: '1',
-      callerProfileId: 'prof_1'
+      id: '1'
     });
   });
 

@@ -8,14 +8,14 @@ import {
 
 export type { NoteRecord, NoteInput };
 
-export async function listNotes(callerProfileId: string, isOwner: boolean): Promise<NoteRecord[]> {
-  return await cmdListNotes({ callerProfileId, isOwner });
+export async function listNotes(): Promise<NoteRecord[]> {
+  return await cmdListNotes({});
 }
 
-export async function saveNote(input: NoteInput, callerProfileId: string): Promise<NoteRecord> {
-  return await cmdSaveNote({ input, callerProfileId });
+export async function saveNote(input: NoteInput): Promise<NoteRecord> {
+  return await cmdSaveNote({ input });
 }
 
-export async function deleteNote(id: string, callerProfileId: string): Promise<void> {
-  await cmdDeleteNote({ id, callerProfileId });
+export async function deleteNote(id: string): Promise<void> {
+  await cmdDeleteNote({ id });
 }

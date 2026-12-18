@@ -190,6 +190,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             ProfileAction::Add { name, role, pin } => {
+                let _ = caf_core::session::set_current_session(caf_core::session::Session::new("cli-root", "owner"));
                 let profile = caf_core::profiles::save_profile(
                     caf_core::profiles::ProfileInput {
                         id: None,
@@ -198,14 +199,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         avatar: None,
                         pin,
                     },
-                    "cli-root",
                 )?;
                 println!("Created profile: {} ({})", profile.name, profile.id);
             }
         },
         Some(Commands::Notes { action }) => match action {
             NotesAction::List => {
-                let notes = caf_core::notes::list_notes("cli-root", true)?;
+                let _ = caf_core::session::set_current_session(caf_core::session::Session::new("cli-root", "owner"));
+                let notes = caf_core::notes::list_notes()?;
                 for n in notes {
                     println!("- [{}] {} (visibility: {})", n.id, n.title, n.visibility);
                 }
@@ -215,6 +216,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 content,
                 visibility,
             } => {
+                let _ = caf_core::session::set_current_session(caf_core::session::Session::new("cli-root", "owner"));
                 let note = caf_core::notes::save_note(
                     caf_core::notes::NoteInput {
                         id: None,
@@ -224,12 +226,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         visibility: Some(visibility),
                         owner_profile_id: "cli-root".to_string(),
                     },
-                    "cli-root",
                 )?;
                 println!("Created note: {} ({})", note.title, note.id);
             }
             NotesAction::Search { query } => {
-                let results = caf_core::notes::search_notes(&query, "cli-root", true)?;
+                let _ = caf_core::session::set_current_session(caf_core::session::Session::new("cli-root", "owner"));
+                let results = caf_core::notes::search_notes(&query)?;
                 if results.is_empty() {
                     println!("No notes matching '{query}'.");
                 } else {

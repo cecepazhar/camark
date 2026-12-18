@@ -116,9 +116,8 @@ pub async fn list_profiles() -> Result<Vec<profiles::ProfileRecord>, CafError> {
 #[tauri::command]
 pub async fn save_profile(
     input: profiles::ProfileInput,
-    caller_profile_id: String,
 ) -> Result<profiles::ProfileRecord, CafError> {
-    run_blocking(move || profiles::save_profile(input, &caller_profile_id)).await
+    run_blocking(move || profiles::save_profile(input)).await
 }
 
 #[tauri::command]
@@ -128,24 +127,20 @@ pub async fn verify_pin(profile_id: String, pin: String) -> Result<bool, CafErro
 
 // Sample Vertical Slice (Notes)
 #[tauri::command]
-pub async fn list_notes(
-    caller_profile_id: String,
-    is_owner: bool,
-) -> Result<Vec<notes::NoteRecord>, CafError> {
-    run_blocking(move || notes::list_notes(&caller_profile_id, is_owner)).await
+pub async fn list_notes() -> Result<Vec<notes::NoteRecord>, CafError> {
+    run_blocking(notes::list_notes).await
 }
 
 #[tauri::command]
 pub async fn save_note(
     input: notes::NoteInput,
-    caller_profile_id: String,
 ) -> Result<notes::NoteRecord, CafError> {
-    run_blocking(move || notes::save_note(input, &caller_profile_id)).await
+    run_blocking(move || notes::save_note(input)).await
 }
 
 #[tauri::command]
-pub async fn delete_note(id: String, caller_profile_id: String) -> Result<(), CafError> {
-    run_blocking(move || notes::delete_note(&id, &caller_profile_id)).await
+pub async fn delete_note(id: String) -> Result<(), CafError> {
+    run_blocking(move || notes::delete_note(&id)).await
 }
 
 // AI commands

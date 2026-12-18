@@ -129,7 +129,7 @@ export async function cmdListProfiles(): Promise<ProfileRecord[]> {
   return await invoke<ProfileRecord[]>('list_profiles');
 }
 
-export async function cmdSaveProfile(args: { input: ProfileInput; callerProfileId: string }): Promise<ProfileRecord> {
+export async function cmdSaveProfile(args: { input: ProfileInput }): Promise<ProfileRecord> {
   return await invoke<ProfileRecord>('save_profile', args);
 }
 
@@ -138,15 +138,15 @@ export async function cmdVerifyPin(args: { profileId: string; pin: string }): Pr
 }
 
 // Note commands
-export async function cmdListNotes(args: { callerProfileId: string; isOwner: boolean }): Promise<NoteRecord[]> {
+export async function cmdListNotes(args: {} = {}): Promise<NoteRecord[]> {
   return await invoke<NoteRecord[]>('list_notes', args);
 }
 
-export async function cmdSaveNote(args: { input: NoteInput; callerProfileId: string }): Promise<NoteRecord> {
+export async function cmdSaveNote(args: { input: NoteInput }): Promise<NoteRecord> {
   return await invoke<NoteRecord>('save_note', args);
 }
 
-export async function cmdDeleteNote(args: { id: string; callerProfileId: string }): Promise<void> {
+export async function cmdDeleteNote(args: { id: string }): Promise<void> {
   return await invoke<void>('delete_note', args);
 }
 

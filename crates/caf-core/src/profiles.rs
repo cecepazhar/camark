@@ -81,8 +81,31 @@ pub fn list_profiles() -> Result<Vec<ProfileRecord>, CafError> {
 
 pub fn save_profile(
     input: ProfileInput,
-    caller_profile_id: &str,
 ) -> Result<ProfileRecord, CafError> {
+    let session = crate::session::get_current_session()?;
+    let caller_profile_id = session.profile_id.clone();
+    let is_owner = session.role == "owner";
+
+    // Owner-only: creating new profiles requires owner role.
+    if input.id.is_none() && !is_owner {
+        return Err(CafError::Auth(AuthError::PermissionDenied));
+    }
+
+    // Owner-only: editing another profile requires owner role.
+    if let Some(existing_id) = &input.id {
+        let conn = db::open()?;
+        let existing_owner: String = conn
+            .query_row(
+                "SELECT owner_profile_id FROM profiles WHERE id = ?1 AND deleted_at IS NULL",
+                [existing_id],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|_| existing_id.clone());
+        if existing_owner != caller_profile_id && !is_owner {
+            return Err(CafError::Auth(AuthError::PermissionDenied));
+        }
+    }
+
     let mut conn = db::open()?;
     let tx = conn
         .transaction()
@@ -189,10 +212,26 @@ pub fn verify_pin(profile_id: &str, pin: &str) -> Result<bool, CafError> {
         .map_err(|e| CafError::Db(DbError::Generic(format!("Profile not found: {e}"))))?;
 
     let Some(hash_str) = pin_hash else {
+        let role: String = conn
+            .query_row(
+                "SELECT role FROM profiles WHERE id = ?1 AND deleted_at IS NULL",
+                [profile_id],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|_| "member".into());
+        let _ = crate::session::set_current_session(crate::session::Session::new(profile_id, role));
         return Ok(true); // No PIN set
     };
 
     if hash_str.is_empty() {
+        let role: String = conn
+            .query_row(
+                "SELECT role FROM profiles WHERE id = ?1 AND deleted_at IS NULL",
+                [profile_id],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|_| "member".into());
+        let _ = crate::session::set_current_session(crate::session::Session::new(profile_id, role));
         return Ok(true);
     }
 
@@ -200,7 +239,20 @@ pub fn verify_pin(profile_id: &str, pin: &str) -> Result<bool, CafError> {
         .map_err(|e| CafError::Auth(AuthError::Generic(format!("Corrupt PIN hash: {e}"))))?;
 
     let argon2 = Argon2::default();
-    Ok(argon2.verify_password(pin.as_bytes(), &parsed_hash).is_ok())
+    let verified = argon2.verify_password(pin.as_bytes(), &parsed_hash).is_ok();
+
+    if verified {
+        let role: String = conn
+            .query_row(
+                "SELECT role FROM profiles WHERE id = ?1 AND deleted_at IS NULL",
+                [profile_id],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|_| "member".into());
+        let _ = crate::session::set_current_session(crate::session::Session::new(profile_id, role));
+    }
+
+    Ok(verified)
 }
 
 pub fn get_profile(id: &str) -> Result<Option<ProfileRecord>, CafError> {
@@ -245,7 +297,15 @@ pub fn get_profile(id: &str) -> Result<Option<ProfileRecord>, CafError> {
     }
 }
 
-pub fn delete_profile(id: &str, caller_profile_id: &str) -> Result<(), CafError> {
+pub fn delete_profile(id: &str) -> Result<(), CafError> {
+    let session = crate::session::get_current_session()?;
+    let caller_profile_id = session.profile_id.clone();
+    let is_owner = session.role == "owner";
+
+    if id != caller_profile_id && !is_owner {
+        return Err(CafError::Auth(AuthError::PermissionDenied));
+    }
+
     let mut conn = db::open()?;
     let tx = conn
         .transaction()
@@ -263,7 +323,7 @@ pub fn delete_profile(id: &str, caller_profile_id: &str) -> Result<(), CafError>
 
     let _ = crate::audit::log_event(
         "PROFILE_DELETE",
-        Some(caller_profile_id),
+        Some(&caller_profile_id),
         &format!("Deleted profile {id}"),
     );
     Ok(())
@@ -277,6 +337,7 @@ mod tests {
     fn test_profile_crud_and_pin_verification() {
         let _guard = crate::test_support::isolated_data_dir("profile_tests");
         crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
+        let _ = crate::session::set_current_session(crate::session::Session::new("system", "owner"));
 
         // 1. Create Profile with PIN "123456"
         let created = save_profile(
@@ -287,7 +348,6 @@ mod tests {
                 avatar: Some("hero".into()),
                 pin: Some("123456".into()),
             },
-            "system",
         )
         .expect("create profile");
 
@@ -309,6 +369,7 @@ mod tests {
         assert!(!wrong);
 
         // 4. Update Profile
+        let _ = crate::session::set_current_session(crate::session::Session::new(created.id.clone(), "owner"));
         let updated = save_profile(
             ProfileInput {
                 id: Some(created.id.clone()),
@@ -317,7 +378,6 @@ mod tests {
                 avatar: Some("hero-star".into()),
                 pin: None, // Keep existing PIN
             },
-            &created.id,
         )
         .expect("update profile");
 
@@ -326,7 +386,8 @@ mod tests {
         assert!(verify_pin(&created.id, "123456").expect("pin still valid"));
 
         // 5. Soft Delete
-        delete_profile(&created.id, &created.id).expect("delete profile");
+        let _ = crate::session::set_current_session(crate::session::Session::new(created.id.clone(), "owner"));
+        delete_profile(&created.id).expect("delete profile");
         let fetched_after = get_profile(&created.id).expect("get after delete");
         assert!(fetched_after.is_none());
     }

@@ -12,8 +12,8 @@ export async function listProfiles(): Promise<ProfileRecord[]> {
   return await cmdListProfiles();
 }
 
-export async function saveProfile(input: ProfileInput, callerProfileId: string): Promise<ProfileRecord> {
-  return await cmdSaveProfile({ input, callerProfileId });
+export async function saveProfile(input: ProfileInput): Promise<ProfileRecord> {
+  return await cmdSaveProfile({ input });
 }
 
 export async function verifyPin(profileId: string, pin: string): Promise<boolean> {
