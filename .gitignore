@@ -22,3 +22,22 @@ build/
 
 .cargo/
 skills/
+
+# Internal working notes, audits and agent prompts (kept locally, not published)
+/Notes/
+/.caframework.yaml
+/2026-10-02-audit-statis-caframework.md
+/PRD_AUDIT.md
+/PROMPT_DEV_STUDIO.md
+/PROMPT_QA_STUDIO.md
+/TASK.md
+/TASK_FIX.md
+/task.md
+/task-v2.md
+/agent-master-prompt.md
+/caterm-execution-prompts-v2-addendum.md
+/ledger-v2.md
+/optimization.md
+/F[0-9]*.md
+/IDEA.md
+/crates/caf-core/F[0-9]*.md

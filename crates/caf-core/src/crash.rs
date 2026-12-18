@@ -1,6 +1,6 @@
 //! Privacy-first, opt-in crash reporting.
 //!
-//! Spec: `camark-crash-reporting-spec-v1.md` (Notes/5 - Project/camark/concept). Zero telemetry
+//! Zero telemetry
 //! by default — a panic is written to a local file and nothing else happens. Only on the next
 //! launch, if the user explicitly reviews the scrubbed payload and clicks "send", does anything
 //! leave the device. Declining, or "never ask again", deletes the dump without any network I/O.

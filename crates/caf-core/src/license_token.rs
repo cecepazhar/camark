@@ -1,7 +1,7 @@
 //! GCC License v2 — offline verification of the Ed25519 `signed_token` GCC returns from
 //! `/api/v1/licenses/activate` and `/verify`.
 //!
-//! Standard: Notes/4 - Product (Notes)/33 GCC/01-skema-keamanan-lisensi-gcc.md. The client holds
+//! The client holds
 //! only the public key (compiled in), so it can check a licence but never mint one. Every
 //! uncertain case fails closed: no valid signature for this product and device → Free.
 
