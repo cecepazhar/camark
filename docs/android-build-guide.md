@@ -31,7 +31,7 @@ Panduan komprehensif konfigurasi, build, signing, dan deployment aplikasi **CAMa
 ## 3. Inisialisasi Project Android (Tauri Mobile)
 Untuk menginisialisasi binding Android pertama kali:
 ```bash
-cd /home/cecepazhar/Project/camark/crates/caf-app
+cd "$HOME/Project/camark/crates/caf-app"
 cargo tauri android init
 ```
 
@@ -47,7 +47,7 @@ Untuk build release APK / AAB yang siap dipublikasikan ke Google Play Store atau
    - Alias: `camark-release`
 2. Konfigurasi `gen/android/app/build.gradle.kts` atau export environment variables:
    ```bash
-   export ANDROID_KEYSTORE_PATH="/home/cecepazhar/.android/camark-release.keystore"
+   export ANDROID_KEYSTORE_PATH="$HOME/.android/camark-release.keystore"
    export ANDROID_KEY_ALIAS="camark-release"
    ```
 

@@ -472,12 +472,12 @@ mod tests {
     #[test]
     fn scrubber_redacts_every_documented_category() {
         let scrubber = PiiScrubber {
-            home_dir: "/home/cecepazhar".to_string(),
-            username: "cecepazhar".to_string(),
+            home_dir: "/home/testuser".to_string(),
+            username: "testuser".to_string(),
         };
-        let raw = "panic at /home/cecepazhar/Project/camark/crates/caf-core/src/ssh.rs:412\n\
+        let raw = "panic at /home/testuser/Project/camark/crates/caf-core/src/ssh.rs:412\n\
                    connecting to root@192.168.1.120:22\n\
-                   key_path: /home/cecepazhar/.ssh/id_ed25519\n\
+                   key_path: /home/testuser/.ssh/id_ed25519\n\
                    \"api_key\": \"sk-abcdefghijklmnopqrstuvwx\"\n\
                    password: hunter2\n\
                    -----BEGIN OPENSSH PRIVATE KEY-----\nabc123\n-----END OPENSSH PRIVATE KEY-----\n\
@@ -485,11 +485,11 @@ mod tests {
         let scrubbed = scrubber.scrub_text(raw);
 
         assert!(
-            !scrubbed.contains("cecepazhar"),
+            !scrubbed.contains("testuser"),
             "username leaked: {scrubbed}"
         );
         assert!(
-            !scrubbed.contains("/home/cecepazhar"),
+            !scrubbed.contains("/home/testuser"),
             "home dir leaked: {scrubbed}"
         );
         assert!(!scrubbed.contains("192.168.1.120"), "IP leaked: {scrubbed}");
@@ -523,19 +523,19 @@ mod tests {
         // The username only ever appeared embedded inside the home-directory path in this
         // fixture, and that whole path was already replaced with "~" — so there is nothing
         // standalone left for the username rule to redact separately. That's still fully
-        // redacted (`!scrubbed.contains("cecepazhar")` above proves it), just via one rule
+        // redacted (`!scrubbed.contains("testuser")` above proves it), just via one rule
         // instead of two; a case with a *bare* username is covered next.
-        assert!(!scrubbed.contains("cecepazhar"));
+        assert!(!scrubbed.contains("testuser"));
     }
 
     #[test]
     fn scrubber_redacts_a_bare_username_outside_any_path() {
         let scrubber = PiiScrubber {
-            home_dir: "/home/cecepazhar".to_string(),
-            username: "cecepazhar".to_string(),
+            home_dir: "/home/testuser".to_string(),
+            username: "testuser".to_string(),
         };
-        let scrubbed = scrubber.scrub_text("connected as user cecepazhar from another session");
-        assert!(!scrubbed.contains("cecepazhar"));
+        let scrubbed = scrubber.scrub_text("connected as user testuser from another session");
+        assert!(!scrubbed.contains("testuser"));
         assert!(scrubbed.contains("[USER]"));
     }
 

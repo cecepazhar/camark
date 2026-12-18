@@ -8,7 +8,7 @@ Dokumentasi konfigurasi release keystore permanen untuk signing aplikasi Android
 
 Keystore permanen telah dibuat menggunakan `keytool` (RSA 2048-bit, validitas 10.000 hari / ~27 tahun).
 
-- **Keystore File Location**: `/home/cecepazhar/.android/camark-release.keystore`
+- **Keystore File Location**: `$HOME/.android/camark-release.keystore`
 - **File Permissions**: `600` (`-rw-------`)
 - **Key Alias**: `camark-release`
 - **Distinguished Name (dname)**: `CN=Cecep Saeful Azhar, O=Fathforce, C=ID`
@@ -25,13 +25,13 @@ Keystore permanen telah dibuat menggunakan `keytool` (RSA 2048-bit, validitas 10
 ## 2. Secure Storage & Backup Plan
 
 1. **Local Storage**:
-   - Disimpan di mesin lokal host: `/home/cecepazhar/.android/camark-release.keystore` dengan permissions `chmod 600`.
+   - Disimpan di mesin lokal host: `$HOME/.android/camark-release.keystore` dengan permissions `chmod 600`.
 2. **Offline & Remote Backup**:
    - Simpan salinan cadangan terenkripsi di Bitwarden / 1Password / Vault terproteksi. Kehilangan keystore ini akan menyebabkan aplikasi Android tidak dapat di-update (update signature mismatch).
 3. **CI / CD (GitHub Actions Secrets)**:
    - Keystore dapat di-encode ke Base64 untuk disimpan sebagai secret GitHub Actions:
      ```bash
-     base64 -w 0 /home/cecepazhar/.android/camark-release.keystore > camark-release.keystore.base64
+     base64 -w 0 $HOME/.android/camark-release.keystore > camark-release.keystore.base64
      ```
    - Masukkan nilai base64 ke GitHub Repository Secret: `ANDROID_KEYSTORE_BASE64`
    - Masukkan password keystore/key ke GitHub Repository Secret: `ANDROID_KEYSTORE_PASSWORD` dan `ANDROID_KEY_ALIAS` (`camark-release`).
@@ -43,7 +43,7 @@ Keystore permanen telah dibuat menggunakan `keytool` (RSA 2048-bit, validitas 10
 ### Opsi A: Signing manual menggunakan `apksigner`
 Jika build menghasilkan unsigned release APK (misal dari Gradle / Tauri CLI):
 ```bash
-apksigner sign --ks /home/cecepazhar/.android/camark-release.keystore \
+apksigner sign --ks $HOME/.android/camark-release.keystore \
   --ks-key-alias camark-release \
   --in app-unsigned.apk \
   --out app-signed.apk
