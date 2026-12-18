@@ -56,10 +56,10 @@ pub fn lock() {
 }
 
 pub fn reset_vault() -> Result<(), CafError> {
-    if let Ok(sess) = crate::session::get_current_session() {
-        if sess.role != "owner" {
-            return Err(CafError::Auth(AuthError::PermissionDenied));
-        }
+    if let Ok(sess) = crate::session::get_current_session()
+        && sess.role != "owner"
+    {
+        return Err(CafError::Auth(AuthError::PermissionDenied));
     }
     let data_dir = crate::paths::resolve_data_dir()?.path;
 
@@ -183,10 +183,10 @@ pub fn validate_password(password: &str) -> Result<bool, CafError> {
 }
 
 pub fn change_master_password(old_pass: &str, new_pass: &str) -> Result<(), CafError> {
-    if let Ok(sess) = crate::session::get_current_session() {
-        if sess.role != "owner" {
-            return Err(CafError::Auth(AuthError::PermissionDenied));
-        }
+    if let Ok(sess) = crate::session::get_current_session()
+        && sess.role != "owner"
+    {
+        return Err(CafError::Auth(AuthError::PermissionDenied));
     }
     if old_pass == new_pass {
         return Err(vault_err("Master password baru harus berbeda."));
