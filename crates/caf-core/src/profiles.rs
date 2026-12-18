@@ -145,9 +145,15 @@ pub fn save_profile(
         let new_rev = existing.0 + 1;
         let final_pin_hash = pin_hash.or(existing.2);
 
-        tx.execute(
-            "UPDATE profiles SET name = ?1, role = ?2, avatar = ?3, pin_hash = ?4, rev = ?5, updated_at = ?6 WHERE id = ?7",
-            rusqlite::params![input.name, input.role, input.avatar, final_pin_hash, new_rev, now, existing_id],
+        crate::sync::update_profile(
+            &tx,
+            &input.name,
+            &input.role,
+            &input.avatar,
+            &final_pin_hash,
+            new_rev,
+            &now,
+            &existing_id,
         )
         .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
 
@@ -155,21 +161,18 @@ pub fn save_profile(
     } else {
         let new_id = Uuid::now_v7().to_string();
         let rev = 1;
-        tx.execute(
-            "INSERT INTO profiles (id, name, role, avatar, pin_hash, rev, created_at, updated_at, origin_device_id, owner_profile_id, visibility)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'shared')",
-            rusqlite::params![
-                new_id,
-                input.name,
-                input.role,
-                input.avatar,
-                pin_hash,
-                rev,
-                now,
-                now,
-                device_id,
-                caller_profile_id
-            ],
+        crate::sync::insert_profile(
+            &tx,
+            &new_id,
+            &input.name,
+            &input.role,
+            &input.avatar,
+            &pin_hash,
+            rev,
+            &now,
+            &now,
+            &device_id,
+            &caller_profile_id,
         )
         .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
 
@@ -312,11 +315,8 @@ pub fn delete_profile(id: &str) -> Result<(), CafError> {
         .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
 
     let now = Utc::now().to_rfc3339();
-    tx.execute(
-        "UPDATE profiles SET deleted_at = ?1, updated_at = ?1 WHERE id = ?2 AND deleted_at IS NULL",
-        rusqlite::params![now, id],
-    )
-    .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
+    crate::sync::soft_delete_profile(&tx, &now, id)
+        .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
 
     tx.commit()
         .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;

@@ -211,9 +211,15 @@ pub fn save_note(input: NoteInput) -> Result<NoteRecord, CafError> {
             .map_err(|e| CafError::Db(DbError::Generic(format!("Note not found: {e}"))))?;
 
         let new_rev = existing.0 + 1;
-        tx.execute(
-            "UPDATE notes SET title = ?1, content = ?2, tags = ?3, rev = ?4, updated_at = ?5, visibility = ?6 WHERE id = ?7",
-            rusqlite::params![input.title, input.content, tags_json, new_rev, now, visibility, existing_id],
+        crate::sync::update_note(
+            &tx,
+            &input.title,
+            &input.content,
+            &tags_json,
+            new_rev,
+            &now,
+            &visibility,
+            &existing_id,
         )
         .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
 
@@ -222,21 +228,18 @@ pub fn save_note(input: NoteInput) -> Result<NoteRecord, CafError> {
         // Create new note with UUIDv7
         let new_id = Uuid::now_v7().to_string();
         let rev = 1;
-        tx.execute(
-            "INSERT INTO notes (id, title, content, tags, rev, created_at, updated_at, origin_device_id, owner_profile_id, visibility)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-            rusqlite::params![
-                new_id,
-                input.title,
-                input.content,
-                tags_json,
-                rev,
-                now,
-                now,
-                device_id,
-                caller_profile_id,
-                visibility
-            ],
+        crate::sync::insert_note(
+            &tx,
+            &new_id,
+            &input.title,
+            &input.content,
+            &tags_json,
+            rev,
+            &now,
+            &now,
+            &device_id,
+            &caller_profile_id,
+            &visibility,
         )
         .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
 
@@ -314,11 +317,8 @@ pub fn delete_note(id: &str) -> Result<(), CafError> {
     }
 
     let new_rev = rev + 1;
-    tx.execute(
-        "UPDATE notes SET deleted_at = ?1, rev = ?2, updated_at = ?3 WHERE id = ?4",
-        rusqlite::params![now, new_rev, now, id],
-    )
-    .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
+    crate::sync::soft_delete_note(&tx, &now, new_rev, id)
+        .map_err(|e| CafError::Db(DbError::Generic(e.to_string())))?;
 
     tx.execute(
         "INSERT INTO change_log (entity_type, entity_id, rev, action, payload, origin_device_id, owner_profile_id, visibility, timestamp)
