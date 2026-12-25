@@ -116,7 +116,7 @@
       class="w-full max-w-xl bg-white dark:bg-[#141414] border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       role="dialog"
       aria-modal="true"
-      aria-label="Command Palette"
+      aria-label={t('a11y.commandPalette')}
     >
       <!-- Search Input Header -->
       <div class="flex items-center gap-2.5 px-4 border-b border-neutral-200 dark:border-neutral-800">
@@ -128,7 +128,7 @@
           type="text"
           bind:value={query}
           onkeydown={handleKeyDown}
-          placeholder="Cari menu, perintah, atau aksi..."
+          placeholder={t('a11y.commandPalettePlaceholder')}
           class="w-full py-3.5 bg-transparent text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none"
         />
         <kbd class="px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-700 text-[10px] font-mono text-neutral-500">Esc</kbd>

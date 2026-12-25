@@ -296,7 +296,7 @@ import {
           onclick={() => mobileDrawerOpen = true}
           class="md:hidden p-1.5 rounded-lg text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors shrink-0"
           title={t('shell.openNav') || 'Open Navigation'}
-          aria-label="Open Navigation"
+          aria-label={t('a11y.openNavigation')}
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -384,7 +384,7 @@ import {
               type="button"
               onclick={() => setViewMode('live')}
               class="px-2 py-1 rounded-md transition-all flex items-center gap-1 cursor-pointer {viewMode === 'live' ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 font-semibold border border-cyan-500/30 shadow-2xs' : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'}"
-              title="Live Smart WYSIWYG Mode"
+              title={t('a11y.liveWysiwyg')}
             >
               <span class="text-xs">⚡</span>
               <span>{t('editor.liveMode')}</span>
@@ -396,7 +396,7 @@ import {
             onclick={() => toggleOutline()}
             class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer {isOutlineOpen ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/40' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60 border border-transparent'}"
             title={t('ui.outline.toggleHint')}
-            aria-label="Toggle Outline Navigator"
+            aria-label={t('a11y.toggleOutlineNavigator')}
           >
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14" />
@@ -412,7 +412,7 @@ import {
           <a
             href="/settings?tab=pro"
             class="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 shadow-xs hover:bg-amber-500/25 transition-colors"
-            title="CAMark Pro Edition Aktif"
+            title={t('a11y.proActive')}
           >
             <span>★</span>
             <span>PRO</span>
@@ -421,7 +421,7 @@ import {
           <a
             href="/settings?tab=pro"
             class="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold text-neutral-400 bg-neutral-800 hover:text-white border border-neutral-700 transition-colors"
-            title="Aktifkan Lisensi Pro"
+            title={t('a11y.activatePro')}
           >
             <span>★ Pro</span>
           </a>
@@ -432,8 +432,8 @@ import {
           type="button"
           onclick={() => toggleAiChat()}
           class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer {aiChat.open ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/40 shadow-xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 border border-transparent'}"
-          title="Hana AI (Markdown & Writing Copilot)"
-          aria-label="Hana AI Copilot"
+          title={t('a11y.hanaTitle')}
+          aria-label={t('a11y.hanaCopilot')}
         >
           <svg class="w-3.5 h-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 3.104v1.896m4.5-1.896v1.896M5.25 7.5h13.5A2.25 2.25 0 0121 9.75v8.25a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18.25V9.75A2.25 2.25 0 015.25 7.5zm3.75 4.5h.008v.008H9v-.008zm6 0h.008v.008H15v-.008zm-6.75 4.5h7.5" />
@@ -446,8 +446,8 @@ import {
           size="icon"
           onclick={() => openPalette('all')}
           class="!p-1.5 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-200/70 dark:hover:bg-neutral-800 rounded-md transition-colors"
-          title="Search / Command Palette (Ctrl+K)"
-          aria-label="Command Palette"
+          title={t('a11y.searchPalette')}
+          aria-label={t('a11y.commandPalette')}
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -487,8 +487,8 @@ import {
             size="icon"
             onclick={minimizeWindow}
             class="!p-1.5 rounded-md text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors"
-            title="Minimize"
-            aria-label="Minimize"
+            title={t('a11y.minimize')}
+            aria-label={t('a11y.minimize')}
           >
             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
@@ -499,8 +499,8 @@ import {
             size="icon"
             onclick={maximizeWindow}
             class="!p-1.5 rounded-md text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors"
-            title="Maximize"
-            aria-label="Maximize"
+            title={t('a11y.maximize')}
+            aria-label={t('a11y.maximize')}
           >
             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <rect x="4" y="4" width="16" height="16" rx="2" stroke-width="2" />
@@ -511,8 +511,8 @@ import {
             size="icon"
             onclick={closeWindow}
             class="!p-1.5 rounded-md text-neutral-500 hover:text-white dark:text-neutral-400 hover:!bg-rose-600 transition-colors"
-            title="Close"
-            aria-label="Close"
+            title={t('a11y.close')}
+            aria-label={t('a11y.close')}
           >
             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -530,14 +530,14 @@ import {
           type="button"
           onclick={() => (mobileDrawerOpen = false)}
           class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden transition-opacity border-0 p-0 cursor-default"
-          aria-label="Close Menu"
+          aria-label={t('a11y.closeMenu')}
         ></button>
       {/if}
 
       <!-- Mobile Drawer Navigation -->
       <aside
         class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-neutral-100 dark:bg-[#0e0e0e] border-r border-neutral-200 dark:border-neutral-800 flex flex-col justify-between shadow-2xl md:hidden transform transition-transform duration-200 ease-in-out {mobileDrawerOpen ? 'translate-x-0' : '-translate-x-full'}"
-        aria-label="Mobile Navigation"
+        aria-label={t('a11y.mobileNavigation')}
       >
         <div class="min-h-0 flex flex-col">
           <div class="min-h-[3rem] h-[calc(3rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] flex items-center justify-between px-4">
@@ -549,7 +549,7 @@ import {
             <button
               onclick={() => (mobileDrawerOpen = false)}
               class="p-1.5 rounded-lg hover:bg-neutral-200/70 dark:hover:bg-neutral-800 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
-              aria-label="Close Navigation"
+              aria-label={t('a11y.closeNavigation')}
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -588,7 +588,7 @@ import {
       <!-- Desktop Sleek Sidebar with Collapsible Rail -->
       <aside
         class="hidden md:flex flex-col shrink-0 will-change-[width] {isCollapsed ? 'w-16' : 'w-60'}"
-        aria-label="Desktop Sidebar"
+        aria-label={t('a11y.desktopSidebar')}
       >
         <!-- Brand & Sidebar Toggle -->
         <div class="h-14 flex items-center shrink-0 {isCollapsed ? 'justify-center px-2' : 'justify-between pl-4 pr-3'}">

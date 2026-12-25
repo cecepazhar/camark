@@ -21,13 +21,13 @@
 )]
 
 mod commands;
-mod splash;
 pub mod exporter;
 pub mod fs_watcher;
 pub mod fs_workspace;
 mod perf;
 #[cfg(windows)]
 mod session_end;
+mod splash;
 pub mod vault_docs;
 mod window;
 

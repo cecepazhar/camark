@@ -177,7 +177,9 @@ mod imp {
         };
         let text = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into());
         let pct = pct.map_or("null".to_string(), |p| p.clamp(0.0, 100.0).to_string());
-        let _ = win.eval(format!("window.cafSplash && window.cafSplash.step({text}, {pct});"));
+        let _ = win.eval(format!(
+            "window.cafSplash && window.cafSplash.step({text}, {pct});"
+        ));
     }
 
     fn show_main(app: &AppHandle) {

@@ -3977,7 +3977,7 @@ graph TD;
         onclick={toggleFileTree}
         class="p-1.5 rounded-lg transition-colors {showFileTree ? 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20' : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-200/70 dark:hover:bg-neutral-800'}"
         title={t('editor.toggleFilePanel')}
-        aria-label="Toggle Files Explorer Rail"
+        aria-label={t('a11y.toggleExplorerRail')}
       >
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
@@ -3993,8 +3993,8 @@ graph TD;
       type="button"
       onclick={scrollTabsLeft}
       class="h-7 w-5 rounded flex items-center justify-center text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60 transition-colors shrink-0 select-none cursor-pointer"
-      title="Scroll tabs left"
-      aria-label="Scroll tabs left"
+      title={t('a11y.scrollTabsLeft')}
+      aria-label={t('a11y.scrollTabsLeft')}
     >
       <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -4093,8 +4093,8 @@ graph TD;
         type="button"
         onclick={scrollTabsRight}
         class="h-7 w-5 rounded flex items-center justify-center text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60 transition-colors select-none cursor-pointer"
-        title="Scroll tabs right"
-        aria-label="Scroll tabs right"
+        title={t('a11y.scrollTabsRight')}
+        aria-label={t('a11y.scrollTabsRight')}
       >
         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -4158,8 +4158,8 @@ graph TD;
               type="button"
               onclick={() => (showSortMenu = !showSortMenu)}
               class="p-1 rounded-md hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
-              title="Urutkan file & folder"
-              aria-label="Urutkan file & folder"
+              title={t('a11y.sortEntries')}
+              aria-label={t('a11y.sortEntries')}
             >
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 4h4m0 4h2m-9-9l3 3 3-3" />
@@ -4298,7 +4298,7 @@ graph TD;
               disabled={!canGoBack}
               class="p-1 rounded hover:bg-neutral-200 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:cursor-not-allowed text-neutral-600 dark:text-neutral-300 transition-colors"
               title={t('ui.page.backFolder')}
-              aria-label="Back"
+              aria-label={t('a11y.back')}
             >
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -4310,8 +4310,8 @@ graph TD;
               onclick={goUpFolder}
               disabled={!canGoUp}
               class="p-1 rounded hover:bg-neutral-200 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:cursor-not-allowed text-neutral-600 dark:text-neutral-300 transition-colors"
-              title="Naik satu tingkat folder (Up)"
-              aria-label="Up"
+              title={t('a11y.upOneFolder')}
+              aria-label={t('a11y.up')}
             >
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
@@ -4522,7 +4522,7 @@ graph TD;
                     type="button"
                     onclick={() => removeBookmark(b.id)}
                     class="opacity-0 group-hover:opacity-100 p-0.5 text-neutral-400 hover:text-red-500 transition-all shrink-0"
-                    title="Remove"
+                    title={t('a11y.remove')}
                   >
                     ✕
                   </button>
@@ -4825,7 +4825,7 @@ graph TD;
             <span class="text-[10px] text-neutral-400">Sandboxed HTML Canvas</span>
           </div>
           <iframe
-            title="Live Web Preview"
+            title={t('a11y.liveWebPreview')}
             srcdoc={rawMarkdown}
             sandbox="allow-scripts allow-forms allow-modals"
             class="w-full flex-1 border-0 bg-white"
@@ -4935,7 +4935,7 @@ graph TD;
               </div>
               <div class="p-4 markdown-preview">
                 {#if compareContent.startsWith('data:')}
-                  <iframe title="Compare Binary Preview" src={compareContent} class="w-full min-h-[400px] border-0 bg-white"></iframe>
+                  <iframe title={t('a11y.compareBinaryPreview')} src={compareContent} class="w-full min-h-[400px] border-0 bg-white"></iframe>
                 {:else}
                   {@html compareHtml}
                 {/if}
@@ -4965,7 +4965,7 @@ graph TD;
           </div>
           <div class="flex-1 overflow-hidden flex flex-col bg-white">
             {#if compareContent.startsWith('data:')}
-              <iframe title="Split Compare Binary Preview" src={compareContent} class="w-full flex-1 border-0 bg-white"></iframe>
+              <iframe title={t('a11y.splitBinaryPreview')} src={compareContent} class="w-full flex-1 border-0 bg-white"></iframe>
             {:else}
               <div class="w-full h-full overflow-y-auto p-4 font-mono text-xs text-neutral-700 dark:text-neutral-300 whitespace-pre-wrap select-text">
                 {compareContent}
@@ -5038,9 +5038,9 @@ graph TD;
       <span class="hidden sm:inline">{t('editor.chars')}: <strong class="text-neutral-800 dark:text-neutral-200">{charCount}</strong></span>
       <span>{t('editor.lines')}: <strong class="text-neutral-800 dark:text-neutral-200">{lineCount}</strong></span>
       <span class="hidden md:inline">{t('editor.readTime')}: ~{readingTimeMin} {t('editor.minutes')}</span>
-      <button type="button" class="hover:text-cyan-400" title="Backlinks, mentions & tags (Ctrl+Alt+L)" onclick={() => (showKnowledge = !showKnowledge)}>🔗 {currentBacklinks.length}</button>
-      <button type="button" class="hover:text-cyan-400 hidden sm:inline" title="Graph view (Ctrl+Alt+G)" onclick={() => (showGraph = true)}>Graph</button>
-      <button type="button" class="hover:text-cyan-400 hidden sm:inline" title="Quick switcher (Ctrl+O)" onclick={() => (showSwitcher = true)}>Ctrl+O</button>
+      <button type="button" class="hover:text-cyan-400" title={t('a11y.knowledge')} onclick={() => (showKnowledge = !showKnowledge)}>🔗 {currentBacklinks.length}</button>
+      <button type="button" class="hover:text-cyan-400 hidden sm:inline" title={t('a11y.graphShortcut')} onclick={() => (showGraph = true)}>Graph</button>
+      <button type="button" class="hover:text-cyan-400 hidden sm:inline" title={t('a11y.quickSwitcherShortcut')} onclick={() => (showSwitcher = true)}>Ctrl+O</button>
     </div>
 
     <div class="flex items-center gap-3 shrink-0">
@@ -5048,7 +5048,7 @@ graph TD;
         type="button"
         onclick={() => toggleOutline()}
         class="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] transition-colors cursor-pointer {isOutlineOpen ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 font-medium' : 'hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400'}"
-        title="Toggle Outline / Heading Navigator"
+        title={t('a11y.toggleHeadingNavigator')}
       >
         <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14" />
@@ -5059,7 +5059,7 @@ graph TD;
         {isVaultMode ? t('editor.vaultStorageLabel') : t('editor.fileStorageLabel')}
       </span>
       <span class="hidden sm:inline">UTF-8</span>
-      <span class="flex items-center gap-1.5" title="Local-First Storage Engine">
+      <span class="flex items-center gap-1.5" title={t('a11y.storageEngine')}>
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_5px_rgba(16,185,129,0.8)]"></span>
         <span class="text-emerald-600 dark:text-emerald-400 font-medium">Local-First</span>
       </span>
@@ -5860,7 +5860,7 @@ graph TD;
               id="tmpl_title"
               type="text"
               bind:value={newTemplateTitle}
-              placeholder="Contoh: Divisi Media & Marketing"
+              placeholder={t('a11y.templateNameExample')}
               class="w-full font-sans text-xs"
               disabled={!pro.isPro}
               autofocus
@@ -5873,7 +5873,7 @@ graph TD;
               id="tmpl_desc"
               type="text"
               bind:value={newTemplateDesc}
-              placeholder="Contoh: Formasi folder tim konten, ads & copy"
+              placeholder={t('a11y.templateDescExample')}
               class="w-full font-sans text-xs"
               disabled={!pro.isPro}
             />
@@ -5885,7 +5885,7 @@ graph TD;
               id="tmpl_folders"
               bind:value={newTemplateFoldersText}
               rows="5"
-              placeholder="01 - Riset&#10;Marketing&#10;Product&#10;Meeting & Notulensi"
+              placeholder={t('a11y.templateFoldersExample')}
               class="w-full p-2.5 rounded-xl border border-neutral-700 bg-neutral-950 font-mono text-xs text-neutral-200 focus:outline-none focus:border-purple-500"
               disabled={!pro.isPro}
             ></textarea>

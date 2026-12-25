@@ -68,7 +68,7 @@
       class="w-[560px] max-w-[92vw] rounded-xl border border-neutral-700/70 bg-neutral-900 shadow-2xl overflow-hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Quick Switcher"
+      aria-label={t('a11y.quickSwitcher')}
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
       onkeydown={onKey}

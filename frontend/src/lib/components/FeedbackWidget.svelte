@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/index.svelte';
   import { submitFeedback } from '$lib/api/feedback';
   import { showToast } from '$lib/stores/uiNotifications.svelte';
   import { errorText } from '$lib/errors';
@@ -96,8 +97,8 @@
       type="button"
       onclick={handleDismiss}
       class="absolute top-4 right-4 text-neutral-400 hover:text-neutral-700 dark:hover:text-white p-1 rounded transition-colors"
-      aria-label="Close"
-      title="Close"
+      aria-label={t('a11y.close')}
+      title={t('a11y.close')}
     >
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -154,7 +155,7 @@
           Experience Rating
         </label>
         <div id="feedback-stars" class="flex items-center gap-2">
-          <div class="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
+          <div class="flex items-center gap-1" role="radiogroup" aria-label={t('a11y.starRating')}>
             {#each [1, 2, 3, 4, 5] as star}
               <button
                 type="button"
@@ -199,7 +200,7 @@
             type="text"
             bind:value={name}
             maxlength="100"
-            placeholder="Your name (optional)"
+            placeholder={t('a11y.yourName')}
             class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-md text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-sky-500"
           />
         </div>
@@ -213,7 +214,7 @@
             type="text"
             bind:value={profession}
             maxlength="100"
-            placeholder="e.g. DevOps, Sysadmin (optional)"
+            placeholder={t('a11y.yourRole')}
             class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-md text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-sky-500"
           />
         </div>
@@ -229,7 +230,7 @@
           bind:value={content}
           rows="4"
           maxlength="2000"
-          placeholder="Share what you like or what could be improved in CAMark..."
+          placeholder={t('a11y.feedbackText')}
           class="w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-md text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-sky-500 resize-y"
         ></textarea>
         <div class="flex justify-between items-center text-xs text-neutral-500 dark:text-neutral-400">

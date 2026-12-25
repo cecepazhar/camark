@@ -53,7 +53,13 @@ pub fn record_app_write<P: AsRef<Path>>(path: P) {
     let map = guard.get_or_insert_with(HashMap::new);
     map.retain(|_, time| now.duration_since(*time) < Duration::from_secs(5));
     map.insert(p.to_path_buf(), now);
-    if let Ok(canonical) = p.canonicalize() {
+    // A file about to be created cannot be canonicalized yet, but the watcher reports
+    // canonical paths (`\\?\C:\...` on Windows), so fall back to its canonical parent.
+    let canonical = p.canonicalize().ok().or_else(|| {
+        let parent = p.parent()?.canonicalize().ok()?;
+        Some(parent.join(p.file_name()?))
+    });
+    if let Some(canonical) = canonical {
         map.insert(canonical, now);
     }
 }

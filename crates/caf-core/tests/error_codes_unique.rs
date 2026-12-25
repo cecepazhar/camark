@@ -38,7 +38,10 @@ fn error_codes_md_matches_generated_source() {
         std::fs::write(&doc_path, &generated).expect("gagal menulis docs/error-codes.md");
     }
 
-    let existing = std::fs::read_to_string(&doc_path).unwrap_or_default();
+    // Checkout Windows (core.autocrlf) mengubah LF menjadi CRLF; bandingkan isinya saja.
+    let existing = std::fs::read_to_string(&doc_path)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     assert_eq!(
         existing, generated,
         "docs/error-codes.md basi dari src/error.rs — jalankan ulang dengan UPDATE_GOLDEN=1"

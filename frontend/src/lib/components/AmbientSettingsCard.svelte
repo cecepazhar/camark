@@ -47,7 +47,7 @@
       <button
         type="button"
         role="switch"
-        aria-label="Toggle Ambient Underglow"
+        aria-label={t('a11y.toggleUnderglow')}
         aria-checked={ambient.config.enabled}
         disabled={!pro.isPro}
         onclick={() => ambient.setEnabled(!ambient.config.enabled)}
@@ -163,7 +163,7 @@
             <div class="flex items-center gap-2 ml-2 pl-2 border-l border-neutral-300 dark:border-neutral-700">
               <input
                 type="color"
-                aria-label="Custom color picker"
+                aria-label={t('a11y.customColorPicker')}
                 value={ambient.config.customColor}
                 oninput={(e) => ambient.setCustomColor((e.target as HTMLInputElement).value)}
                 class="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
@@ -237,7 +237,7 @@
             min="8"
             max="50"
             step="2"
-            aria-label="Spread Blur Radius"
+            aria-label={t('a11y.spreadBlurRadius')}
             value={ambient.config.blurRadius}
             oninput={(e) => ambient.setBlurRadius(parseInt((e.target as HTMLInputElement).value))}
             class="w-full accent-cyan-600"
@@ -286,7 +286,7 @@
             <button
               type="button"
               role="switch"
-              aria-label="Toggle Avatar Glow Effect"
+              aria-label={t('a11y.toggleAvatarGlow')}
               aria-checked={ambient.config.avatarGlowEnabled}
               onclick={() => ambient.setAvatarGlowEnabled(!ambient.config.avatarGlowEnabled)}
               class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none {ambient.config.avatarGlowEnabled ? 'bg-cyan-600' : 'bg-neutral-300 dark:bg-neutral-700'}"
@@ -384,7 +384,7 @@
             <button
               type="button"
               role="switch"
-              aria-label="Toggle Card Glow Effect"
+              aria-label={t('a11y.toggleCardGlow')}
               aria-checked={ambient.config.cardGlowEnabled}
               onclick={() => ambient.setCardGlowEnabled(!ambient.config.cardGlowEnabled)}
               class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none {ambient.config.cardGlowEnabled ? 'bg-cyan-600' : 'bg-neutral-300 dark:bg-neutral-700'}"

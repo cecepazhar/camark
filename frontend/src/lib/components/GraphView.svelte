@@ -153,7 +153,7 @@
       class="relative w-full h-full max-w-4xl rounded-xl border border-neutral-800 bg-neutral-950 overflow-hidden flex flex-col"
       role="dialog"
       aria-modal="true"
-      aria-label="Graph View"
+      aria-label={t('a11y.graphView')}
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.key === 'Escape' && onClose()}

@@ -520,7 +520,7 @@ pub async fn open_with_default_app(file_path: String) -> Result<(), String> {
                 .arg(&canonical)
                 .spawn()
                 .map_err(|e| format!("Failed to launch open: {e}"))?;
-            return Ok(());
+            Ok(())
         }
 
         #[cfg(target_os = "windows")]
@@ -531,7 +531,7 @@ pub async fn open_with_default_app(file_path: String) -> Result<(), String> {
                 .arg(format!("/select,{}", canonical.display()))
                 .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
                 .spawn();
-            return Ok(());
+            Ok(())
         }
 
         #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
@@ -1451,12 +1451,11 @@ mod tests {
         let real_file = temp.path().join("real_target.md");
         fs::write(&real_file, "original target content").expect("write real");
 
-        let link_file = temp.path().join("symlink_to_real.md");
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(&real_file, &link_file).expect("create symlink");
-
         #[cfg(unix)]
         {
+            let link_file = temp.path().join("symlink_to_real.md");
+            std::os::unix::fs::symlink(&real_file, &link_file).expect("create symlink");
+
             assert!(
                 fs::symlink_metadata(&link_file)
                     .expect("symlink meta")

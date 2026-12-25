@@ -43,9 +43,9 @@ pub fn check_hardcoded_strings(
                 .strip_prefix(root)
                 .unwrap_or(path)
                 .to_string_lossy()
-                .to_string();
+                .replace('\\', "/");
 
-            if rel.replace('\\', "/").contains("lib/generated/") {
+            if rel.contains("lib/generated/") {
                 continue; // Skip generated files outside FE/lib/generated
             }
 
@@ -113,10 +113,9 @@ pub fn check_raw_sync_writes(
                 .strip_prefix(root)
                 .unwrap_or(path)
                 .to_string_lossy()
-                .to_string();
+                .replace('\\', "/");
 
-            let rel_slash = rel.replace('\\', "/");
-            if rel_slash.ends_with("sync.rs") || rel_slash.contains("migrations") {
+            if rel.ends_with("sync.rs") || rel.contains("migrations") {
                 continue; // Skip CORE/sync.rs and CORE/migrations/
             }
 

@@ -134,7 +134,7 @@
           type="button"
           onclick={onClose}
           class="px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold transition-colors"
-          title="Keluar (Esc)"
+          title={t('a11y.exitEsc')}
         >
           {t('ui.presentation.close')}
         </button>
@@ -182,7 +182,7 @@
             type="button"
             onclick={() => (currentSlideIndex = idx)}
             class="h-2 rounded-full transition-all {currentSlideIndex === idx ? 'w-6 bg-cyan-400' : 'w-2 bg-[#262626] hover:bg-neutral-600'}"
-            title="Ke Slide {idx + 1}"
+            title={t('a11y.goToSlide', { number: idx + 1 })}
           ></button>
         {/each}
       </div>

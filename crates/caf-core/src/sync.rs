@@ -31,6 +31,7 @@ pub fn create_changelog_triggers(conn: &Connection) -> Result<(), rusqlite::Erro
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn insert_note(
     conn: &rusqlite::Connection,
     id: &str,
@@ -52,6 +53,7 @@ pub fn insert_note(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn update_note(
     conn: &rusqlite::Connection,
     title: &str,
@@ -82,6 +84,7 @@ pub fn soft_delete_note(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn update_profile(
     conn: &rusqlite::Connection,
     name: &str,
@@ -99,6 +102,7 @@ pub fn update_profile(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn insert_profile(
     conn: &rusqlite::Connection,
     id: &str,

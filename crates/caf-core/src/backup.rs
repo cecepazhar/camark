@@ -23,7 +23,8 @@ pub fn export_backup(passphrase: &str) -> Result<Vec<u8>, CafError> {
     }
 
     let profiles = profiles::list_profiles()?;
-    let _ = crate::session::set_current_session(crate::session::Session::new("backup-root", "owner"));
+    let _ =
+        crate::session::set_current_session(crate::session::Session::new("backup-root", "owner"));
     let notes = notes::list_notes()?;
 
     let now = std::time::SystemTime::now()
@@ -77,31 +78,32 @@ pub fn import_backup(data: &[u8], passphrase: &str) -> Result<(), CafError> {
 
     for p in payload.profiles {
         if crate::session::get_current_session().is_err() {
-            let _ = crate::session::set_current_session(crate::session::Session::new("system", "owner"));
+            let _ = crate::session::set_current_session(crate::session::Session::new(
+                "system", "owner",
+            ));
         }
-        let _ = profiles::save_profile(
-            profiles::ProfileInput {
-                id: Some(p.id),
-                name: p.name,
-                role: p.role,
-                avatar: p.avatar,
-                pin: None,
-            },
-        );
+        let _ = profiles::save_profile(profiles::ProfileInput {
+            id: Some(p.id),
+            name: p.name,
+            role: p.role,
+            avatar: p.avatar,
+            pin: None,
+        });
     }
 
     for n in payload.notes {
-        let _ = crate::session::set_current_session(crate::session::Session::new(n.owner_profile_id.clone(), "owner"));
-        let _ = notes::save_note(
-            notes::NoteInput {
-                id: Some(n.id.clone()),
-                title: n.title,
-                content: n.content,
-                tags: n.tags,
-                visibility: Some(n.visibility),
-                owner_profile_id: n.owner_profile_id.clone(),
-            },
-        );
+        let _ = crate::session::set_current_session(crate::session::Session::new(
+            n.owner_profile_id.clone(),
+            "owner",
+        ));
+        let _ = notes::save_note(notes::NoteInput {
+            id: Some(n.id.clone()),
+            title: n.title,
+            content: n.content,
+            tags: n.tags,
+            visibility: Some(n.visibility),
+            owner_profile_id: n.owner_profile_id.clone(),
+        });
     }
 
     Ok(())

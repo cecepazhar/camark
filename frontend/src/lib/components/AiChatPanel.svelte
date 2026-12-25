@@ -248,7 +248,7 @@
     <!-- Floating non-destructive AI Card overlay with Drag & Drop file attachment support -->
     <div
       role="region"
-      aria-label="Hana AI Chat"
+      aria-label={t('a11y.hanaChat')}
       ondragover={handleDragOver}
       ondragleave={handleDragLeave}
       ondrop={handleDrop}
