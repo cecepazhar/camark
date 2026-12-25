@@ -81,7 +81,7 @@ Includes a preconfigured academic layout tailored for Indonesian academic standa
 ## 5. Licensing & Offline Grace Period
 
 - Activate your license key under the **Account / License** menu.
-- Once activated, CAMark operates completely offline for up to 7 consecutive days without requiring an active internet connection.
+- Once activated, CAMark operates completely offline for up to 14 consecutive days without requiring an active internet connection.
 
 ---
 *Created by the CAMark Team — www.cecepazhar.com*

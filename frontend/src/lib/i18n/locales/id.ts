@@ -258,8 +258,7 @@ export const id: Dictionary = {
       DEVICE_LIMIT_EXCEEDED: 'Lisensi ini sudah dipakai di jumlah perangkat maksimal.',
       LICENSE_EXPIRED_OR_INACTIVE: 'Lisensi ini sudah kedaluwarsa atau tidak aktif.',
       LICENSE_SIGNING_UNAVAILABLE: 'Server lisensi belum bisa menerbitkan lisensi. Coba lagi nanti.',
-      INVALID_LICENSE_TOKEN: 'Jawaban server lisensi tidak dapat diverifikasi. Hubungi dukungan.',
-      ACTIVATION_REJECTED: 'Server lisensi menolak aktivasi. Hubungi dukungan.'
+      INVALID_LICENSE_TOKEN: 'Jawaban server lisensi tidak dapat diverifikasi. Hubungi dukungan.'
     }
   },
   vault: {

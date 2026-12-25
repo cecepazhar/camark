@@ -81,7 +81,7 @@ CAMark menyediakan template siap pakai untuk penulisan karya ilmiah dan skripsi:
 ## 5. Lisensi & Aktivasi Offline
 
 - Kunci lisensi Pro dapat diaktifkan melalui menu **Akun / Lisensi**.
-- Setelah diaktivasi, CAMark mendukung pemakaian offline hingga 7 hari berturut-turut tanpa memerlukan koneksi internet aktif.
+- Setelah diaktivasi, CAMark mendukung pemakaian offline hingga 14 hari berturut-turut tanpa memerlukan koneksi internet aktif.
 
 ---
 *Dibuat oleh Tim CAMark — www.cecepazhar.com*

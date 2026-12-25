@@ -260,8 +260,7 @@ export const en: Dictionary = {
       DEVICE_LIMIT_EXCEEDED: 'This license is already used on its maximum number of devices.',
       LICENSE_EXPIRED_OR_INACTIVE: 'This license has expired or is no longer active.',
       LICENSE_SIGNING_UNAVAILABLE: 'The license server cannot issue licenses right now. Try again later.',
-      INVALID_LICENSE_TOKEN: 'The answer from the license server could not be verified. Contact support.',
-      ACTIVATION_REJECTED: 'The license server refused the activation. Contact support.'
+      INVALID_LICENSE_TOKEN: 'The answer from the license server could not be verified. Contact support.'
     }
   },
   vault: {

@@ -2007,12 +2007,6 @@
           "markdownDescription": "Enables the ai_chat command without any pre-configured scope."
         },
         {
-          "description": "Enables the ai_copilot_action command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-ai-copilot-action",
-          "markdownDescription": "Enables the ai_copilot_action command without any pre-configured scope."
-        },
-        {
           "description": "Enables the ai_preview_context command without any pre-configured scope.",
           "type": "string",
           "const": "allow-ai-preview-context",
@@ -2053,12 +2047,6 @@
           "type": "string",
           "const": "allow-export-document-html",
           "markdownDescription": "Enables the export_document_html command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the export_document_pdf command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-export-document-pdf",
-          "markdownDescription": "Enables the export_document_pdf command without any pre-configured scope."
         },
         {
           "description": "Enables the export_encrypted_backup command without any pre-configured scope.",
@@ -2403,12 +2391,6 @@
           "markdownDescription": "Denies the ai_chat command without any pre-configured scope."
         },
         {
-          "description": "Denies the ai_copilot_action command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-ai-copilot-action",
-          "markdownDescription": "Denies the ai_copilot_action command without any pre-configured scope."
-        },
-        {
           "description": "Denies the ai_preview_context command without any pre-configured scope.",
           "type": "string",
           "const": "deny-ai-preview-context",
@@ -2449,12 +2431,6 @@
           "type": "string",
           "const": "deny-export-document-html",
           "markdownDescription": "Denies the export_document_html command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the export_document_pdf command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-export-document-pdf",
-          "markdownDescription": "Denies the export_document_pdf command without any pre-configured scope."
         },
         {
           "description": "Denies the export_encrypted_backup command without any pre-configured scope.",
