@@ -7,6 +7,7 @@ import {
   proErrorCode,
   type ProStatus,
 } from '$lib/api/pro';
+import { appEdition, type AppEdition } from '$lib/api/edition';
 
 export interface SyncOutcome {
   status: ProStatus;
@@ -18,6 +19,7 @@ const SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
 let status = $state<ProStatus | null>(null);
 let serverAvailable = $state<boolean | null>(null);
 let syncing = $state(false);
+let edition = $state<AppEdition | null>(null);
 let syncTimer: ReturnType<typeof setInterval> | null = null;
 
 export function getPro() {
@@ -39,6 +41,10 @@ export function getPro() {
     get serverAvailable() {
       return serverAvailable;
     },
+    /** Which build is running; null until asked (or in a browser preview). Display only. */
+    get edition() {
+      return edition;
+    },
     get syncing() {
       return syncing;
     }
@@ -46,6 +52,11 @@ export function getPro() {
 }
 
 export async function refreshProStatus(): Promise<void> {
+  try {
+    edition ??= await appEdition();
+  } catch {
+    // Browser preview: stays unknown.
+  }
   try {
     status = await proStatus();
   } catch {

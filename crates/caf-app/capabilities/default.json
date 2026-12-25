@@ -7,6 +7,7 @@
     "core:default",
     "core:window:default",
     "core:window:allow-start-dragging",
+    "allow-app-edition",
     "allow-window-minimize",
     "allow-window-maximize",
     "allow-window-close",

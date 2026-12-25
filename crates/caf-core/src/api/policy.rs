@@ -21,6 +21,12 @@ pub struct CommandPolicy {
 }
 
 pub const COMMAND_POLICIES: &[CommandPolicy] = &[
+    // Build edition (Public)
+    CommandPolicy {
+        name: "app_edition",
+        policy: Policy::Public,
+        returns_list: false,
+    },
     // Window management (Public)
     CommandPolicy {
         name: "window_minimize",

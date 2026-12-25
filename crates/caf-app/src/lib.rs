@@ -106,11 +106,45 @@ pub fn run() {
     run_with_start(std::time::Instant::now());
 }
 
-pub fn run_with_start(_start: std::time::Instant) {
+/// Which app is running. It says nothing about the licence: a Pro build without one is still Free.
+/// The frontend reads it through the `app_edition` command ("community" / "pro").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Edition {
+    Community,
+    Pro,
+}
+
+/// Starts the app built from this repo: Community edition, its own context, no extra plugins.
+pub fn run_with_start(start: std::time::Instant) {
+    // `generate_context!` expands to Tauri-generated code that calls `std::process::exit`;
+    // the call is not ours and cannot be routed through a Result.
+    #[allow(clippy::disallowed_methods)]
+    let context = tauri::generate_context!();
+    run_with(start, Edition::Community, context, Vec::new());
+}
+
+/// Extension point for an app crate outside this repo (docs/adr/0004-pro-extension-point.md):
+/// the same app, plus `plugins`.
+///
+/// `context` has to come from `tauri::generate_context!()` in the *calling* crate. The ACL is
+/// resolved into the context at compile time, so a plugin this crate does not know about is only
+/// callable (`plugin:<name>|<command>`) when the caller's own capabilities grant it.
+///
+/// Plugins are initialized before the `setup` hook below runs: a plugin's own setup must not
+/// touch the data directory (on Android its path is only set in that hook) or expect the main
+/// window. A plugin that reuses the name of a built-in one replaces it.
+pub fn run_with(
+    _start: std::time::Instant,
+    edition: Edition,
+    context: tauri::Context,
+    plugins: Vec<Box<dyn tauri::plugin::Plugin<tauri::Wry>>>,
+) {
     caf_core::crash::install_panic_hook();
 
     #[allow(clippy::expect_used, clippy::disallowed_methods)]
     let mut builder = tauri::Builder::default()
+        .manage(edition)
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init());
@@ -143,6 +177,10 @@ pub fn run_with_start(_start: std::time::Instant) {
                 }
             }
         }));
+    }
+
+    for plugin in plugins {
+        builder = builder.plugin_boxed(plugin);
     }
 
     for arg in std::env::args().skip(1) {
@@ -217,6 +255,7 @@ pub fn run_with_start(_start: std::time::Instant) {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::app_edition,
             commands::window_minimize,
             commands::window_maximize,
             commands::window_close,
@@ -284,10 +323,6 @@ pub fn run_with_start(_start: std::time::Instant) {
             commands::pro_logout,
         ]);
 
-    // `generate_context!` expands to Tauri-generated code that calls `std::process::exit`;
-    // the call is not ours and cannot be routed through a Result.
-    #[allow(clippy::disallowed_methods)]
-    let context = tauri::generate_context!();
     if let Err(e) = app.run(context) {
         eprintln!("error while running tauri application: {e}");
     }

@@ -17,6 +17,13 @@ where
     })?
 }
 
+/// Edition of the running binary, so the UI can tell "enter your serial" from "get CAMark Pro".
+/// Display only: Pro features are guarded by `caf_core::pro`.
+#[tauri::command]
+pub fn app_edition(edition: tauri::State<'_, crate::Edition>) -> crate::Edition {
+    *edition
+}
+
 // Window management commands
 #[tauri::command]
 pub async fn window_minimize(#[allow(unused_variables)] window: tauri::Window) {

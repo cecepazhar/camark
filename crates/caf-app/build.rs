@@ -7,6 +7,8 @@
 // `caf-core/tests/arch.rs::tauri_command_registry_build_script_and_acl_agree` keeps this
 // list, the invoke handler, and capabilities/default.json in lockstep so that can't recur.
 const COMMANDS: &[&str] = &[
+    // Build edition (display only)
+    "app_edition",
     // Window controls
     "window_minimize",
     "window_maximize",
