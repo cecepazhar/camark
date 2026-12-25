@@ -16,121 +16,38 @@ pub async fn export_html(
     target_path: String,
 ) -> Result<ExportResult, String> {
     tokio::task::spawn_blocking(move || {
-        export_html_sync(&html_content, &doc_title, &target_path, false)
+        write_document(&html_content, &doc_title, &target_path, "")?;
+        Ok(ExportResult {
+            success: true,
+            target_path,
+            message: "Dokumen HTML berhasil diekspor".to_string(),
+        })
     })
     .await
     .map_err(|e| e.to_string())?
 }
 
-pub async fn export_pdf(
-    html_content: String,
-    doc_title: String,
-    target_path: String,
-) -> Result<ExportResult, String> {
-    tokio::task::spawn_blocking(move || {
-        export_html_sync(&html_content, &doc_title, &target_path, true)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+/// True for documents made with the thesis layout; they are set in Times New Roman.
+pub fn is_thesis(html_content: &str) -> bool {
+    [
+        "thesis-cover",
+        "thesis-document",
+        "skripsi_standar_4433",
+        "margins_mm",
+    ]
+    .iter()
+    .any(|marker| html_content.contains(marker))
 }
 
-fn export_html_sync(
+/// Writes a standalone HTML document. `extra_styles` is appended to its style sheet, so a
+/// plugin can add its own (docs/adr/0004-pro-extension-point.md).
+pub fn write_document(
     html_content: &str,
     doc_title: &str,
     target_path: &str,
-    for_print_pdf: bool,
-) -> Result<ExportResult, String> {
-    let is_skripsi = html_content.contains("thesis-cover")
-        || html_content.contains("thesis-document")
-        || html_content.contains("skripsi_standar_4433")
-        || html_content.contains("margins_mm");
-
-    let print_styles = if for_print_pdf {
-        if is_skripsi {
-            r#"
-  @page {
-    size: A4;
-    margin: 40mm 30mm 30mm 40mm;
-  }
-  @media print {
-    body {
-      background: #ffffff !important;
-      color: #000000 !important;
-      font-family: "Times New Roman", Times, serif !important;
-      font-size: 12pt !important;
-      line-height: 1.5 !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      text-align: justify !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    h1, h2, h3, h4, h5, h6 {
-      page-break-after: avoid;
-      break-after: avoid;
-      color: #000000 !important;
-      font-family: "Times New Roman", Times, serif !important;
-      font-weight: bold !important;
-    }
-    h1 {
-      font-size: 14pt !important;
-      text-align: center !important;
-    }
-    h2 {
-      font-size: 12pt !important;
-    }
-    p {
-      text-indent: 1.25cm;
-      margin-bottom: 6pt;
-    }
-    pre, blockquote, table, figure, .callout, .footnotes, .mermaid-container, .mermaid-block, .katex-display, .katex-block {
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .footnote-back, .code-copy-btn, .no-print {
-      display: none !important;
-    }
-  }
-"#
-        } else {
-            r#"
-  @page {
-    size: A4;
-    margin: 20mm 15mm 20mm 15mm;
-  }
-  @media print {
-    body {
-      background: #ffffff !important;
-      color: #111827 !important;
-      font-size: 11pt !important;
-      line-height: 1.5 !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    h1, h2, h3, h4, h5, h6 {
-      page-break-after: avoid;
-      break-after: avoid;
-      color: #000000 !important;
-    }
-    pre, blockquote, table, figure, .callout, .footnotes, .mermaid-container, .mermaid-block, .katex-display, .katex-block {
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .footnote-back, .code-copy-btn, .no-print {
-      display: none !important;
-    }
-  }
-"#
-        }
-    } else {
-        ""
-    };
-
-    let base_font_family = if is_skripsi {
+    extra_styles: &str,
+) -> Result<(), String> {
+    let base_font_family = if is_thesis(html_content) {
         r#""Times New Roman", Times, serif"#
     } else {
         r#"-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif"#
@@ -198,26 +115,12 @@ fn export_html_sync(
   </main>
 </body>
 </html>"#,
-        doc_title, base_font_family, print_styles, doc_title, html_content
+        doc_title, base_font_family, extra_styles, doc_title, html_content
     );
 
     let path = Path::new(target_path);
     crate::fs_workspace::write_file_atomic(path, full_html.as_bytes())
-        .map_err(|e| format!("Failed to export: {e}"))?;
-
-    Ok(ExportResult {
-        success: true,
-        target_path: target_path.to_string(),
-        message: if for_print_pdf {
-            if is_skripsi {
-                "Dokumen Skripsi (4-4-3-3) siap cetak/PDF berhasil diekspor".to_string()
-            } else {
-                "Dokumen siap cetak/PDF berhasil diekspor".to_string()
-            }
-        } else {
-            "Dokumen HTML berhasil diekspor".to_string()
-        },
-    })
+        .map_err(|e| format!("Failed to export: {e}"))
 }
 
 #[cfg(test)]
@@ -225,14 +128,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_export_html_sync_structure() {
+    fn write_document_structure() {
         let temp_dir = std::env::temp_dir();
         let target_file = temp_dir.join(format!("camark_test_export_{}.html", std::process::id()));
         let target_path = target_file.to_string_lossy().to_string();
 
         let sample_html = r#"<p>Sample text with <span class="katex">E=mc^2</span></p><div class="callout callout-warning"><div class="callout-title">Peringatan</div><div class="callout-body">Isi callout</div></div>"#;
-        let res = export_html_sync(sample_html, "Judul Catatan", &target_path, false);
-        assert!(res.is_ok(), "export_html_sync should succeed");
+        write_document(sample_html, "Judul Catatan", &target_path, "").expect("export");
 
         let content = std::fs::read_to_string(&target_file).unwrap_or_default();
         let _ = std::fs::remove_file(&target_file);
@@ -243,47 +145,5 @@ mod tests {
         assert!(content.contains(".callout {"));
         assert!(content.contains(".footnotes {"));
         assert!(!content.contains("@media print"));
-    }
-
-    #[test]
-    fn test_export_pdf_sync_structure_includes_print_media() {
-        let temp_dir = std::env::temp_dir();
-        let target_file = temp_dir.join(format!("camark_test_pdf_{}.html", std::process::id()));
-        let target_path = target_file.to_string_lossy().to_string();
-
-        let sample_html =
-            r#"<div class="mermaid-container"><svg viewBox="0 0 100 100"></svg></div>"#;
-        let res = export_html_sync(sample_html, "Dokumen Cetak", &target_path, true);
-        assert!(res.is_ok(), "export_html_sync for print pdf should succeed");
-
-        let content = std::fs::read_to_string(&target_file).unwrap_or_default();
-        let _ = std::fs::remove_file(&target_file);
-
-        assert!(content.contains("@media print"));
-        assert!(content.contains("page-break-inside: avoid;"));
-        assert!(content.contains("break-inside: avoid;"));
-        assert!(content.contains("size: A4;"));
-    }
-
-    #[test]
-    fn test_export_pdf_skripsi_4433_margins_and_times_font() {
-        let temp_dir = std::env::temp_dir();
-        let target_file = temp_dir.join(format!("camark_test_skripsi_{}.html", std::process::id()));
-        let target_path = target_file.to_string_lossy().to_string();
-
-        let sample_skripsi = r#"<div class="thesis-cover"><h1>JUDUL SKRIPSI</h1></div><div class="thesis-document"><p>Bab 1 Pendahuluan</p></div>"#;
-        let res = export_html_sync(sample_skripsi, "Skripsi Uji", &target_path, true);
-        assert!(
-            res.is_ok(),
-            "export_html_sync with thesis layout should succeed"
-        );
-
-        let content = std::fs::read_to_string(&target_file).unwrap_or_default();
-        let _ = std::fs::remove_file(&target_file);
-
-        assert!(content.contains("margin: 40mm 30mm 30mm 40mm;"));
-        assert!(content.contains("Times New Roman"));
-        assert!(content.contains("font-size: 12pt"));
-        assert!(content.contains("line-height: 1.5"));
     }
 }

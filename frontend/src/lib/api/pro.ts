@@ -142,12 +142,12 @@ export const proActivateLicense = (licenseKey: string) =>
 
 /**
  * The server's stable error code for a failed Pro call (`INVALID_CREDENTIALS`, `NETWORK`, ...),
- * or null for anything else. The backend sends it as the message of a `CAT-PRO-000` error.
+ * or null for anything else. The backend sends it as the message of a `CMRK-PRO-000` error.
  */
 export function proErrorCode(err: unknown): string | null {
   if (!err || typeof err !== 'object') return null;
   const record = err as Record<string, unknown>;
-  if (record.code !== 'CAT-PRO-000' || typeof record.message !== 'string') return null;
+  if (record.code !== 'CMRK-PRO-000' || typeof record.message !== 'string') return null;
   const code = record.message.replace(/^pro:\s*/, '').split(':')[0].trim();
   return /^[A-Z0-9_]+$/.test(code) ? code : null;
 }

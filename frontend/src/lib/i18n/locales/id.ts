@@ -218,7 +218,7 @@ export const id: Dictionary = {
   },
   pro: {
     avatarExclusive: 'Avatar ini eksklusif untuk pengguna CAMark Pro.',
-    exportExclusive: 'Ekspor Dokumen (HTML/PDF) membutuhkan lisensi CAMark Pro.',
+    exportExclusive: 'Ekspor PDF membutuhkan lisensi CAMark Pro.',
     presentationExclusive: 'Mode Presentasi adalah fitur eksklusif CAMark Pro.',
     zenExclusive: 'Mode Zen adalah fitur eksklusif CAMark Pro.',
     aiExclusive: 'Aksi AI Copilot membutuhkan lisensi CAMark Pro.',
@@ -251,7 +251,15 @@ export const id: Dictionary = {
       working: 'Memproses...'
     },
     errors: {
-      PASSWORD_MISMATCH: 'Kata sandi tidak cocok.'
+      PASSWORD_MISMATCH: 'Kata sandi tidak cocok.',
+      INVALID_LICENSE_KEY: 'Kunci lisensi tidak valid. Periksa kembali penulisannya.',
+      LICENSE_WRONG_PRODUCT: 'Kunci ini untuk produk lain, bukan CAMark.',
+      LICENSE_NOT_FOUND: 'Kunci lisensi ini tidak terdaftar.',
+      DEVICE_LIMIT_EXCEEDED: 'Lisensi ini sudah dipakai di jumlah perangkat maksimal.',
+      LICENSE_EXPIRED_OR_INACTIVE: 'Lisensi ini sudah kedaluwarsa atau tidak aktif.',
+      LICENSE_SIGNING_UNAVAILABLE: 'Server lisensi belum bisa menerbitkan lisensi. Coba lagi nanti.',
+      INVALID_LICENSE_TOKEN: 'Jawaban server lisensi tidak dapat diverifikasi. Hubungi dukungan.',
+      ACTIVATION_REJECTED: 'Server lisensi menolak aktivasi. Hubungi dukungan.'
     }
   },
   vault: {
@@ -779,21 +787,23 @@ export const id: Dictionary = {
       create: 'Catatan brankas baru'
     },
     pro: {
-      title: 'CAMark Pro & Lisensi GCC Cloud',
+      title: 'Lisensi CAMark Pro',
       active: 'PRO AKTIF ✓',
-      subtitle: 'Membuka enkripsi brankas cloud E2EE, PDF & HTML beresolusi tinggi, AI Markdown Copilot, dan fitur produktivitas profesional.',
-      verified: 'Status lisensi terverifikasi permanen untuk perangkat ini.',
+      subtitle: 'Membuka ekspor PDF, aksi AI Copilot, Mode Zen dan Presentasi, serta tema Pro.',
+      verified: 'Lisensi terverifikasi untuk perangkat ini.',
       expires: 'Tempo kadaluarsa:',
       deactivate: 'Nonaktifkan Lisensi',
-      f1: 'Enkripsi Brankas SQLCipher (Zero-Knowledge)',
-      f2: 'Ekspor PDF & Standalone HTML Tanpa Batas',
-      f3: 'Hana AI Assistant & Markdown Copilot',
-      f4: 'Ambient Glow & Mode Mengetik Reaktif',
-      f5: 'Mode Presentasi Slide Deck Interaktif',
+      f1: 'Mode Zen',
+      f2: 'Ekspor PDF',
+      f3: 'Aksi AI Copilot (penyedia AI milik sendiri)',
+      f4: 'Ambient Glow',
+      f5: 'Mode Presentasi Slide Deck',
       f6: 'Koleksi Avatar Pro & Efek Halo Cahaya',
       activateTitle: 'Aktivasi License Key',
-      activateDesc: 'Masukkan kode lisensi resmi dari Mayar, Ko-fi, atau Founder Lifetime untuk membuka seluruh kapabilitas Pro.',
+      activateDesc: 'Masukkan kunci lisensi yang Anda terima setelah membeli untuk membuka semua fitur Pro.',
       activate: 'Aktivasi Lisensi',
+      communityTitle: 'Anda memakai CAMark Community',
+      communityDesc: 'Versi ini gratis dan tidak memuat fitur Pro. Pasang aplikasi CAMark resmi untuk memakai kunci lisensi; catatan dan brankas Anda tetap aman.',
       cloudAccount: 'Akun GCC Cloud Hub',
       signOut: 'Keluar Akun',
       activated: 'Lisensi Pro berhasil diaktivasi! Semua fitur Pro aktif.',
@@ -803,9 +813,9 @@ export const id: Dictionary = {
       signOutFailed: 'Gagal keluar: {error}'
     },
     ambient: {
-      requiresPro: '(Memerlukan lisensi Founder Lifetime / Pro)',
+      requiresPro: '(Memerlukan lisensi Pro)',
       desc: 'Pencahayaan halo luar di sekeliling area editor Markdown dengan akselerasi GPU. Mendukung mode warna solid, aksen brand, dan spektrum RGB dinamis ala keyboard mekanik.',
-      exclusive: 'Fitur Eksklusif PRO Founder',
+      exclusive: 'Fitur Pro',
       unlock: 'Aktifkan lisensi {app} Pro Anda untuk membuka pencahayaan ambient underglow.',
       colorMode: 'Mode Warna',
       brandDesc: 'Aksen default {app}',

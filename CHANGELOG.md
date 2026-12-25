@@ -5,6 +5,21 @@ Format ini mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan 
 
 ---
 
+## [Unreleased]
+### Changed
+- **Free dan Pro dipisah**: perintah ekspor PDF dan aksi AI Co-Pilot pindah ke plugin di repo privat `camark-pro`. Repo ini menjadi edisi Community yang gratis. Lihat ADR 0004.
+- Pengaturan menampilkan isian kunci lisensi hanya di aplikasi resmi; build Community mengarahkan ke situs CAMark.
+- Daftar fitur Pro di Pengaturan tidak lagi menyebut fitur gratis (brankas, ekspor HTML) atau sinkronisasi cloud.
+
+### Fixed
+- Pesan gagal aktivasi kini diterjemahkan; sebelumnya kode errornya tidak pernah cocok.
+- `cargo fmt --check` di Windows tidak lagi gagal karena akhir baris CRLF.
+
+### Removed
+- Tombol aktivasi kunci founder, serta form login akun yang belum berfungsi di layar kunci dan Pengaturan.
+
+---
+
 ## [v1.1.5] - 2026-12-16
 ### Added
 - **Splash window ala CAFramework**: kartu frameless gelap dengan logo bernapas, nama CAMark, tagline, badge versi dari package info, progress bar cyan, dan footer "Cecep Azhar - Founder Fathforce Studio" / "www.fathforce.com". Jendela splash terpisah muncul sebelum jendela utama; langkah boot diteruskan lewat `splash_step`, dan `splash_ready` menampilkan jendela utama yang maximized. In-page boot splash tetap dipakai sebagai fallback/overlay.

@@ -64,8 +64,6 @@
     "allow-vault-save-document",
     "allow-vault-delete-document",
     "allow-export-document-html",
-    "allow-export-document-pdf",
-    "allow-ai-copilot-action",
     "allow-pro-status",
     "allow-verify-pro-feature",
     "allow-pro-server-available",

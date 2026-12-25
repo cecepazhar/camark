@@ -15,8 +15,8 @@
   import { changeMasterPassword, MIN_VAULT_PASSWORD_LEN } from '$lib/api/vault';
   import { getAiSettings, saveAiSettings, testAiConnection, type AiSettings } from '$lib/api/ai';
   import { exportEncryptedBackup, importEncryptedBackup } from '$lib/api/prefs';
-  import { proActivateLicense, proLogout, type ProAccount } from '$lib/api/pro';
-  import ProLoginForm from '$lib/components/ProLoginForm.svelte';
+  import { proActivateLicense, proLogout } from '$lib/api/pro';
+  import { proErrorMessage } from '$lib/pro/errors';
   import {
     APP_VERSION,
     REPO_URL,
@@ -57,8 +57,8 @@
   let licenseKeyInput = $state('');
   let isActivatingLicense = $state(false);
 
-  async function handleActivateLicense(customKey?: string) {
-    const key = (customKey || licenseKeyInput).trim();
+  async function handleActivateLicense() {
+    const key = licenseKeyInput.trim();
     if (!key) return;
     isActivatingLicense = true;
     try {
@@ -67,15 +67,10 @@
       showToast(t('ui.pro.activated'), 'success');
       licenseKeyInput = '';
     } catch (e: any) {
-      alert(t('ui.pro.activateFailed', { error: String(e?.message || e) }));
+      alert(t('ui.pro.activateFailed', { error: proErrorMessage(e) }));
     } finally {
       isActivatingLicense = false;
     }
-  }
-
-  async function handleProSignedIn(account: ProAccount) {
-    showToast(t('ui.pro.signedInAs', { name: account.name }), 'success');
-    await refreshProStatus();
   }
 
   async function handleProLogout() {
@@ -407,8 +402,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
             <div>
               <div class="flex items-center gap-2">
-                <span class="text-xl font-bold text-neutral-900 dark:text-white">CAMark Pro Lifetime</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-amber-400 dark:bg-amber-500 text-neutral-950 shadow-xs border border-white dark:border-neutral-900">FOUNDER</span>
+                <span class="text-xl font-bold text-neutral-900 dark:text-white">CAMark Pro</span>
               </div>
               <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
                 {t('ui.pro.verified')}
@@ -461,6 +455,13 @@
             </div>
           </div>
         </div>
+      {:else if pro.edition === 'community'}
+        <!-- This build has no Pro plugin; license keys belong in the official app. -->
+        <div class="{SUBCARD} space-y-2">
+          <h3 class="text-sm font-bold text-neutral-900 dark:text-white">{t('ui.pro.communityTitle')}</h3>
+          <p class="text-xs {MUTED}">{t('ui.pro.communityDesc')}</p>
+          <a href={WEBSITE_URL} target="_blank" rel="noreferrer" class="text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:underline">{WEBSITE_URL}</a>
+        </div>
       {:else}
         <!-- License Key Activation Box -->
         <div class="{SUBCARD} space-y-4">
@@ -493,52 +494,8 @@
               {t('ui.pro.activate')}
             </Button>
           </div>
-
-          <!-- Quick Creator Unlock Matching CATerm -->
-          <div class="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs text-neutral-500">Creator / Owner Quick Unlock:</span>
-            <Button
-              type="button"
-              variant="warning"
-              size="sm"
-              disabled={isActivatingLicense}
-              onclick={() => handleActivateLicense('CAMK99-FOUNDR-6')}
-              class="flex items-center gap-1.5"
-            >
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
-              <span>Activate Founder Lifetime (Cecep Azhar)</span>
-            </Button>
-          </div>
         </div>
       {/if}
-
-      <!-- GCC Cloud Account Section -->
-      <div class="{SUBCARD} space-y-4">
-        <h3 class="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-          <span>☁️</span>
-          <span>{t('ui.pro.cloudAccount')}</span>
-        </h3>
-
-        {#if pro.status?.signedIn && pro.status?.account}
-          <div class="flex items-center justify-between p-3 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
-            <div>
-              <p class="text-xs font-bold text-neutral-900 dark:text-white">{pro.status.account.name}</p>
-              <p class="text-xs {MUTED}">{pro.status.account.email}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onclick={handleProLogout}
-              class="text-rose-600 dark:text-rose-400 border-rose-500/30"
-            >
-              {t('ui.pro.signOut')}
-            </Button>
-          </div>
-        {:else}
-          <ProLoginForm onSignedIn={handleProSignedIn} />
-        {/if}
-      </div>
     </div>
   {:else if activeTab === 'security'}
     <div class="{CARD} space-y-6">

@@ -309,16 +309,6 @@ pub const COMMAND_POLICIES: &[CommandPolicy] = &[
         returns_list: false,
     },
     CommandPolicy {
-        name: "export_document_pdf",
-        policy: Policy::Public,
-        returns_list: false,
-    },
-    CommandPolicy {
-        name: "ai_copilot_action",
-        policy: Policy::Public,
-        returns_list: false,
-    },
-    CommandPolicy {
         name: "pro_status",
         policy: Policy::Public,
         returns_list: false,

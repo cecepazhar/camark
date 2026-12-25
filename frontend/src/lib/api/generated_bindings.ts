@@ -17,6 +17,10 @@ export interface WorkspaceChangesPayload {
 changes: WorkspaceFileChange[];
 }
 
+export async function invoke_appEdition(edition: any): Promise<any> {
+  return invoke('app_edition', { edition: edition });
+}
+
 export async function invoke_windowMinimize(): Promise<void> {
   return invoke('window_minimize');
 }
@@ -35,6 +39,14 @@ export async function invoke_windowShow(): Promise<void> {
 
 export async function invoke_windowStartDragging(): Promise<void> {
   return invoke('window_start_dragging');
+}
+
+export async function invoke_splashReady(): Promise<void> {
+  return invoke('splash_ready');
+}
+
+export async function invoke_splashStep(text: string, pct: number | null): Promise<void> {
+  return invoke('splash_step', { text: text, pct: pct });
 }
 
 export async function invoke_isVaultInitialized(): Promise<boolean> {
@@ -70,7 +82,7 @@ export async function invoke_verifyPin(profileId: string, pin: string): Promise<
 }
 
 export async function invoke_listNotes(): Promise<any[]> {
-  return invoke('list_notes', {});
+  return invoke('list_notes');
 }
 
 export async function invoke_saveNote(input: any): Promise<any> {
@@ -231,14 +243,6 @@ export async function invoke_vaultDeleteDocument(id: string): Promise<any> {
 
 export async function invoke_exportDocumentHtml(htmlContent: string, docTitle: string, targetPath: string): Promise<any> {
   return invoke('export_document_html', { htmlContent: htmlContent, docTitle: docTitle, targetPath: targetPath });
-}
-
-export async function invoke_exportDocumentPdf(htmlContent: string, docTitle: string, targetPath: string): Promise<any> {
-  return invoke('export_document_pdf', { htmlContent: htmlContent, docTitle: docTitle, targetPath: targetPath });
-}
-
-export async function invoke_aiCopilotAction(action: string, selectedText: string): Promise<string> {
-  return invoke('ai_copilot_action', { action: action, selectedText: selectedText });
 }
 
 export async function invoke_proStatus(): Promise<any> {

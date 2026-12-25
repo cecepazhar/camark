@@ -220,7 +220,7 @@ export const en: Dictionary = {
   },
   pro: {
     avatarExclusive: 'This avatar is exclusive to CAMark Pro users.',
-    exportExclusive: 'Document export (HTML/PDF) requires a CAMark Pro license.',
+    exportExclusive: 'PDF export requires a CAMark Pro license.',
     presentationExclusive: 'Presentation Mode is a CAMark Pro exclusive feature.',
     zenExclusive: 'Zen Mode is a CAMark Pro exclusive feature.',
     aiExclusive: 'AI Copilot actions require a CAMark Pro license.',
@@ -253,7 +253,15 @@ export const en: Dictionary = {
       working: 'Processing...'
     },
     errors: {
-      PASSWORD_MISMATCH: 'Passwords do not match.'
+      PASSWORD_MISMATCH: 'Passwords do not match.',
+      INVALID_LICENSE_KEY: 'This license key is not valid. Check it for typos.',
+      LICENSE_WRONG_PRODUCT: 'This key is for another product, not CAMark.',
+      LICENSE_NOT_FOUND: 'This license key is not registered.',
+      DEVICE_LIMIT_EXCEEDED: 'This license is already used on its maximum number of devices.',
+      LICENSE_EXPIRED_OR_INACTIVE: 'This license has expired or is no longer active.',
+      LICENSE_SIGNING_UNAVAILABLE: 'The license server cannot issue licenses right now. Try again later.',
+      INVALID_LICENSE_TOKEN: 'The answer from the license server could not be verified. Contact support.',
+      ACTIVATION_REJECTED: 'The license server refused the activation. Contact support.'
     }
   },
   vault: {
@@ -781,21 +789,23 @@ export const en: Dictionary = {
       create: 'New vault note'
     },
     pro: {
-      title: 'CAMark Pro & GCC Cloud License',
+      title: 'CAMark Pro License',
       active: 'PRO ACTIVE ✓',
-      subtitle: 'Unlocks E2EE cloud vault encryption, high-resolution PDF & HTML, the AI Markdown Copilot and professional productivity features.',
-      verified: 'License status permanently verified for this device.',
+      subtitle: 'Unlocks PDF export, AI Copilot actions, Zen and Presentation modes, and Pro themes.',
+      verified: 'License verified for this device.',
       expires: 'Expires:',
       deactivate: 'Deactivate License',
-      f1: 'SQLCipher Vault Encryption (Zero-Knowledge)',
-      f2: 'Unlimited PDF & Standalone HTML Export',
-      f3: 'Hana AI Assistant & Markdown Copilot',
-      f4: 'Ambient Glow & Reactive Typing Mode',
-      f5: 'Interactive Slide Deck Presentation Mode',
+      f1: 'Zen Mode',
+      f2: 'PDF Export',
+      f3: 'AI Copilot Actions (your own AI provider)',
+      f4: 'Ambient Glow',
+      f5: 'Slide Deck Presentation Mode',
       f6: 'Pro Avatar Collection & Halo Light Effects',
       activateTitle: 'Activate License Key',
-      activateDesc: 'Enter an official license code from Mayar, Ko-fi or Founder Lifetime to unlock every Pro capability.',
+      activateDesc: 'Enter the license key you received after buying to unlock every Pro feature.',
       activate: 'Activate License',
+      communityTitle: 'You are running CAMark Community',
+      communityDesc: 'This build is free and does not contain the Pro features. Install the official CAMark app to use a license key; your notes and vault stay as they are.',
       cloudAccount: 'GCC Cloud Hub Account',
       signOut: 'Sign Out',
       activated: 'Pro license activated! All Pro features are on.',
@@ -805,9 +815,9 @@ export const en: Dictionary = {
       signOutFailed: 'Sign-out failed: {error}'
     },
     ambient: {
-      requiresPro: '(Requires a Founder Lifetime / Pro license)',
+      requiresPro: '(Requires a Pro license)',
       desc: 'GPU-accelerated outer halo lighting around the Markdown editor. Supports solid colour, brand accent and dynamic RGB spectrum modes, like a mechanical keyboard.',
-      exclusive: 'Exclusive PRO Founder Feature',
+      exclusive: 'Pro Feature',
       unlock: 'Activate your {app} Pro license to unlock ambient underglow lighting.',
       colorMode: 'Color Mode',
       brandDesc: 'Default {app} accent',

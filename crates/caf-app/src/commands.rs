@@ -424,38 +424,6 @@ pub async fn export_document_html(
     exporter::export_html(html_content, doc_title, target_path).await
 }
 
-#[tauri::command]
-pub async fn export_document_pdf(
-    html_content: String,
-    doc_title: String,
-    target_path: String,
-) -> Result<ExportResult, String> {
-    caf_core::pro::require_pro_feature("pdf_export").map_err(|e| e.to_string())?;
-    exporter::export_pdf(html_content, doc_title, target_path).await
-}
-
-#[tauri::command]
-pub async fn ai_copilot_action(action: String, selected_text: String) -> Result<String, CafError> {
-    caf_core::pro::require_pro_feature("ai_copilot")?;
-    run_blocking(move || run_copilot_sync(&action, &selected_text)).await
-}
-
-fn run_copilot_sync(action: &str, text: &str) -> Result<String, CafError> {
-    caf_core::pro::require_pro_feature("ai_copilot")?;
-    let sys = match action {
-        "toc" => "Generate a Markdown Table of Contents from these headings.",
-        "summary" => "Generate a clear, high-impact executive summary.",
-        "humanize" => "Improve and humanize this Markdown text naturally.",
-        "table" => "Convert this text into a properly aligned GFM table.",
-        _ => "Format and polish this Markdown text.",
-    };
-    let prompt = format!("{}\n\n```markdown\n{}\n```", sys, text);
-    let s = caf_core::session::get_current_session()
-        .unwrap_or_else(|_| caf_core::session::Session::new("default", "member"));
-    let resp = ai::chat(&s, &prompt, None, true)?;
-    Ok(resp.message)
-}
-
 // Pro & GCC Auth Commands
 #[tauri::command]
 pub async fn pro_status() -> Result<caf_core::pro::ProStatus, CafError> {

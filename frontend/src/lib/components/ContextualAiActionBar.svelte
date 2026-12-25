@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { invoke } from '@tauri-apps/api/core';
+  import { aiCopilotAction } from '$lib/api/proFeatures';
   import { showToast } from '$lib/stores/uiNotifications.svelte';
   import { generateToc } from '$lib/utils/markdownTools';
   import { getPro } from '$lib/stores/pro.svelte';
@@ -37,10 +37,7 @@
     isProcessing = true;
     activeAction = actionKey;
     try {
-      const res = await invoke<string>('ai_copilot_action', {
-        action: actionKey,
-        selectedText: selectedText.trim(),
-      });
+      const res = await aiCopilotAction(actionKey, selectedText.trim());
       onApplyResult(res);
       showToast(t('ui.actionBar.success'), 'success');
       onClose();

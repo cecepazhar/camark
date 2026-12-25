@@ -312,8 +312,6 @@ pub fn run_with(
             commands::vault_save_document,
             commands::vault_delete_document,
             commands::export_document_html,
-            commands::export_document_pdf,
-            commands::ai_copilot_action,
             commands::pro_status,
             commands::verify_pro_feature,
             commands::pro_server_available,

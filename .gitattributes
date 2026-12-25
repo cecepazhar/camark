@@ -1,0 +1,4 @@
+# rustfmt.toml requires LF; without this, Git for Windows checks files out as CRLF and
+# `cargo fmt --check` fails on every file.
+* text=auto eol=lf
+*.bat text eol=crlf

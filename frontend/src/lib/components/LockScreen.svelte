@@ -17,8 +17,6 @@
   } from '$lib/generated/commands';
   import { t } from '$lib/i18n/index.svelte';
   import LanguageSwitcher from './LanguageSwitcher.svelte';
-  import ProLoginForm from './ProLoginForm.svelte';
-  import type { ProAccount } from '$lib/api/pro';
   import { getTheme, setTheme } from '$lib/stores/theme.svelte';
 
   let { onUnlocked }: { onUnlocked: () => void } = $props();
@@ -86,16 +84,6 @@
     if (attemptsStr) {
       failedAttempts = parseInt(attemptsStr, 10) || 0;
     }
-  }
-
-  // Pro Login: separate account from vault. Signing in only links this device;
-  // session is saved once the vault below is unlocked (see stores/pro onVaultUnlocked).
-  let loginMode: 'vault' | 'pro' = $state('vault');
-  let proAccount: ProAccount | null = $state(null);
-
-  function handleProSignedIn(account: ProAccount) {
-    proAccount = account;
-    loginMode = 'vault';
   }
 
   // First-run profile (Free plan: name + preset avatar, no email).
@@ -438,30 +426,6 @@
         <p class="text-sm text-neutral-500 dark:text-neutral-400 mt-1">{t('lock.localIdentity')} <span class="text-emerald-600 dark:text-emerald-400 font-mono">{t('lock.encrypted')}</span></p>
       </div>
 
-      <div class="grid grid-cols-2 p-1 rounded-lg bg-neutral-200/60 dark:bg-neutral-900 text-xs font-semibold" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={loginMode === 'vault'}
-          onclick={() => (loginMode = 'vault')}
-          class="py-1.5 rounded-md transition-colors {loginMode === 'vault' ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-sm' : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'}"
-        >{t('pro.lock.vaultTab')}</button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={loginMode === 'pro'}
-          onclick={() => (loginMode = 'pro')}
-          class="py-1.5 rounded-md transition-colors {loginMode === 'pro' ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-sm' : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'}"
-        >{t('pro.lock.proTab')}</button>
-      </div>
-
-      {#if proAccount && loginMode === 'vault'}
-        <div class="p-3 text-xs rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-800 dark:text-sky-300 text-center">
-          {t('pro.lock.signedInAs', { email: proAccount.email })}
-        </div>
-      {/if}
-
-      {#if loginMode === 'vault'}
         <!-- Lockout Banner if 5x Failed Attempts -->
         {#if isLockedOut}
           <div class="p-5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3 animate-in fade-in zoom-in-95 duration-200 shadow-xl">
@@ -559,9 +523,6 @@
             {/if}
           </button>
         </div>
-      {:else}
-        <ProLoginForm onSignedIn={handleProSignedIn} />
-      {/if}
 
       <div class="flex items-center justify-between text-xs text-neutral-500 pt-4 border-t border-neutral-200 dark:border-neutral-900">
         {#if !isSetup}
