@@ -79,9 +79,7 @@ pub fn list_profiles() -> Result<Vec<ProfileRecord>, CafError> {
     Ok(list)
 }
 
-pub fn save_profile(
-    input: ProfileInput,
-) -> Result<ProfileRecord, CafError> {
+pub fn save_profile(input: ProfileInput) -> Result<ProfileRecord, CafError> {
     let session = crate::session::get_current_session()?;
     let caller_profile_id = session.profile_id.clone();
     let is_owner = session.role == "owner";
@@ -337,18 +335,17 @@ mod tests {
     fn test_profile_crud_and_pin_verification() {
         let _guard = crate::test_support::isolated_data_dir("profile_tests");
         crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
-        let _ = crate::session::set_current_session(crate::session::Session::new("system", "owner"));
+        let _ =
+            crate::session::set_current_session(crate::session::Session::new("system", "owner"));
 
         // 1. Create Profile with PIN "123456"
-        let created = save_profile(
-            ProfileInput {
-                id: None,
-                name: "Prof. Cecep".into(),
-                role: "owner".into(),
-                avatar: Some("hero".into()),
-                pin: Some("123456".into()),
-            },
-        )
+        let created = save_profile(ProfileInput {
+            id: None,
+            name: "Prof. Cecep".into(),
+            role: "owner".into(),
+            avatar: Some("hero".into()),
+            pin: Some("123456".into()),
+        })
         .expect("create profile");
 
         assert_eq!(created.name, "Prof. Cecep");
@@ -369,16 +366,17 @@ mod tests {
         assert!(!wrong);
 
         // 4. Update Profile
-        let _ = crate::session::set_current_session(crate::session::Session::new(created.id.clone(), "owner"));
-        let updated = save_profile(
-            ProfileInput {
-                id: Some(created.id.clone()),
-                name: "Prof. Cecep Azhar".into(),
-                role: "owner".into(),
-                avatar: Some("hero-star".into()),
-                pin: None, // Keep existing PIN
-            },
-        )
+        let _ = crate::session::set_current_session(crate::session::Session::new(
+            created.id.clone(),
+            "owner",
+        ));
+        let updated = save_profile(ProfileInput {
+            id: Some(created.id.clone()),
+            name: "Prof. Cecep Azhar".into(),
+            role: "owner".into(),
+            avatar: Some("hero-star".into()),
+            pin: None, // Keep existing PIN
+        })
         .expect("update profile");
 
         assert_eq!(updated.name, "Prof. Cecep Azhar");
@@ -386,7 +384,10 @@ mod tests {
         assert!(verify_pin(&created.id, "123456").expect("pin still valid"));
 
         // 5. Soft Delete
-        let _ = crate::session::set_current_session(crate::session::Session::new(created.id.clone(), "owner"));
+        let _ = crate::session::set_current_session(crate::session::Session::new(
+            created.id.clone(),
+            "owner",
+        ));
         delete_profile(&created.id).expect("delete profile");
         let fetched_after = get_profile(&created.id).expect("get after delete");
         assert!(fetched_after.is_none());

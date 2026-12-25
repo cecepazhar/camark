@@ -89,9 +89,7 @@ pub fn list_notes() -> Result<Vec<NoteRecord>, CafError> {
 }
 
 /// Full-text search over notes using SQLite FTS5 index.
-pub fn search_notes(
-    query: &str,
-) -> Result<Vec<NoteRecord>, CafError> {
+pub fn search_notes(query: &str) -> Result<Vec<NoteRecord>, CafError> {
     let session = crate::session::get_current_session()?;
     let caller_profile_id = session.profile_id.clone();
     let is_super = crate::session::is_super();
@@ -351,19 +349,18 @@ mod tests {
     fn test_note_lifecycle_and_changelog() {
         let _guard = crate::test_support::isolated_data_dir("notes_lifecycle_test");
         crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
-        let _ = crate::session::set_current_session(crate::session::Session::new("user-1", "owner"));
+        let _ =
+            crate::session::set_current_session(crate::session::Session::new("user-1", "owner"));
 
         // 1. Create note
-        let created = save_note(
-            NoteInput {
-                id: None,
-                title: "Belajar Rust CAMark".into(),
-                content: "Starter template berbasis CATerm v2".into(),
-                tags: vec!["rust".into(), "svelte".into()],
-                visibility: Some("shared".into()),
-                owner_profile_id: "user-1".into(),
-            },
-        )
+        let created = save_note(NoteInput {
+            id: None,
+            title: "Belajar Rust CAMark".into(),
+            content: "Starter template berbasis CATerm v2".into(),
+            tags: vec!["rust".into(), "svelte".into()],
+            visibility: Some("shared".into()),
+            owner_profile_id: "user-1".into(),
+        })
         .expect("save note");
 
         assert_eq!(created.rev, 1);
@@ -375,16 +372,14 @@ mod tests {
         assert_eq!(list[0].id, created.id);
 
         // 3. Update note
-        let updated = save_note(
-            NoteInput {
-                id: Some(created.id.clone()),
-                title: "Belajar Rust CAMark - Updated".into(),
-                content: "Starter template modern".into(),
-                tags: vec!["rust".into(), "tauri".into()],
-                visibility: Some("shared".into()),
-                owner_profile_id: "user-1".into(),
-            },
-        )
+        let updated = save_note(NoteInput {
+            id: Some(created.id.clone()),
+            title: "Belajar Rust CAMark - Updated".into(),
+            content: "Starter template modern".into(),
+            tags: vec!["rust".into(), "tauri".into()],
+            visibility: Some("shared".into()),
+            owner_profile_id: "user-1".into(),
+        })
         .expect("update note");
 
         assert_eq!(updated.rev, 2);
@@ -402,7 +397,10 @@ mod tests {
         crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
 
         // Profile A creates a private note.
-        let _ = crate::session::set_current_session(crate::session::Session::new("profile_A", "member"));
+        let _ = crate::session::set_current_session(crate::session::Session::new(
+            "profile_A",
+            "member",
+        ));
         let created = save_note(NoteInput {
             id: None,
             title: "A private note".into(),
@@ -414,7 +412,10 @@ mod tests {
         .expect("A creates private note");
 
         // Profile B must not see A's private note.
-        let _ = crate::session::set_current_session(crate::session::Session::new("profile_B", "member"));
+        let _ = crate::session::set_current_session(crate::session::Session::new(
+            "profile_B",
+            "member",
+        ));
         let list = list_notes().expect("B lists notes");
         assert!(
             !list.iter().any(|n| n.id == created.id),
@@ -440,31 +441,28 @@ mod tests {
     fn test_notes_fts5_search_and_triggers() {
         let _guard = crate::test_support::isolated_data_dir("notes_fts5_test");
         crate::vault::validate_password("test-password-p0-3").expect("unlock vault");
-        let _ = crate::session::set_current_session(crate::session::Session::new("user-fts", "owner"));
+        let _ =
+            crate::session::set_current_session(crate::session::Session::new("user-fts", "owner"));
 
         // 1. Insert notes with different contents
-        let note1 = save_note(
-            NoteInput {
-                id: None,
-                title: "Rust Systems Architecture".into(),
-                content: "High performance database engine with SQLite FTS5 index".into(),
-                tags: vec!["rust".into(), "database".into()],
-                visibility: Some("shared".into()),
-                owner_profile_id: "user-fts".into(),
-            },
-        )
+        let note1 = save_note(NoteInput {
+            id: None,
+            title: "Rust Systems Architecture".into(),
+            content: "High performance database engine with SQLite FTS5 index".into(),
+            tags: vec!["rust".into(), "database".into()],
+            visibility: Some("shared".into()),
+            owner_profile_id: "user-fts".into(),
+        })
         .expect("save note 1");
 
-        let _note2 = save_note(
-            NoteInput {
-                id: None,
-                title: "Frontend UI Svelte".into(),
-                content: "Tailwind CSS and reactive components for desktop shell".into(),
-                tags: vec!["svelte".into(), "ui".into()],
-                visibility: Some("shared".into()),
-                owner_profile_id: "user-fts".into(),
-            },
-        )
+        let _note2 = save_note(NoteInput {
+            id: None,
+            title: "Frontend UI Svelte".into(),
+            content: "Tailwind CSS and reactive components for desktop shell".into(),
+            tags: vec!["svelte".into(), "ui".into()],
+            visibility: Some("shared".into()),
+            owner_profile_id: "user-fts".into(),
+        })
         .expect("save note 2");
 
         // 2. FTS5 search match title & content
@@ -477,21 +475,18 @@ mod tests {
         assert_eq!(results_arch[0].id, note1.id);
 
         // 3. FTS5 search non-matching term
-        let no_results =
-            search_notes("Kubernetes").expect("search non-matching");
+        let no_results = search_notes("Kubernetes").expect("search non-matching");
         assert!(no_results.is_empty());
 
         // 4. Update note and verify FTS5 reflects change
-        save_note(
-            NoteInput {
-                id: Some(note1.id.clone()),
-                title: "Rust Systems Architecture - Distributed".into(),
-                content: "Replaced content with Raft consensus protocol".into(),
-                tags: vec!["rust".into(), "consensus".into()],
-                visibility: Some("shared".into()),
-                owner_profile_id: "user-fts".into(),
-            },
-        )
+        save_note(NoteInput {
+            id: Some(note1.id.clone()),
+            title: "Rust Systems Architecture - Distributed".into(),
+            content: "Replaced content with Raft consensus protocol".into(),
+            tags: vec!["rust".into(), "consensus".into()],
+            visibility: Some("shared".into()),
+            owner_profile_id: "user-fts".into(),
+        })
         .expect("update note 1");
 
         let old_search = search_notes("SQLite").expect("search old keyword");

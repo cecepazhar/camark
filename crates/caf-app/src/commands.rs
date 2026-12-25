@@ -132,9 +132,7 @@ pub async fn list_notes() -> Result<Vec<notes::NoteRecord>, CafError> {
 }
 
 #[tauri::command]
-pub async fn save_note(
-    input: notes::NoteInput,
-) -> Result<notes::NoteRecord, CafError> {
+pub async fn save_note(input: notes::NoteInput) -> Result<notes::NoteRecord, CafError> {
     run_blocking(move || notes::save_note(input)).await
 }
 
