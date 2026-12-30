@@ -84,6 +84,23 @@ export const en: Dictionary = {
     vaultEncrypted: 'Vault Encrypted (SQLCipher)'
   },
   about: {
+    supportTitle: 'Support CAMark',
+    supportIntro: 'If CAMark helps you, you can support its development here.',
+    show: 'Show',
+    hide: 'Hide',
+    btc: 'Bitcoin (BTC network only)',
+    copy: 'Copy address',
+    copied: 'Copied',
+    via: {
+      sociabuzz: 'Local payment methods in Indonesia',
+      kofi: 'One-time support, international',
+      github: 'Monthly or one-time, with a GitHub account',
+      paypal: 'International, card or PayPal balance',
+      gcc: 'Pay through Fathforce GCC',
+      qris: 'Scan with any QRIS app (Indonesia)'
+    },
+    madeBy: 'A work by Cecep Azhar',
+    support: 'Support',
     title: 'About CAMark',
     tagline: 'High-Performance, Local-First & Zero-Knowledge Markdown Studio',
     license: 'License',

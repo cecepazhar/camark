@@ -82,6 +82,23 @@ export const id: Dictionary = {
     vaultEncrypted: 'Brankas Terenkripsi (SQLCipher)'
   },
   about: {
+    supportTitle: 'Dukung CAMark',
+    supportIntro: 'Jika CAMark bermanfaat, kamu bisa mendukung pengembangannya di sini.',
+    show: 'Tampilkan',
+    hide: 'Tutup',
+    btc: 'Bitcoin (hanya jaringan BTC)',
+    copy: 'Salin alamat',
+    copied: 'Tersalin',
+    via: {
+      sociabuzz: 'Metode pembayaran lokal Indonesia',
+      kofi: 'Dukungan sekali, internasional',
+      github: 'Bulanan atau sekali, dengan akun GitHub',
+      paypal: 'Internasional, kartu atau saldo PayPal',
+      gcc: 'Bayar lewat Fathforce GCC',
+      qris: 'Pindai dengan aplikasi apa pun yang mendukung QRIS'
+    },
+    madeBy: 'Karya Cecep Azhar',
+    support: 'Dukung',
     title: 'Tentang CAMark',
     tagline: 'High-Performance, Local-First & Zero-Knowledge Markdown Studio',
     license: 'Lisensi',

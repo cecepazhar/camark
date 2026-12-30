@@ -34,6 +34,12 @@ pub fn browser_args(app: &tauri::App) -> Option<String> {
     }
 }
 
+/// Hanya skema ini yang boleh diserahkan ke OS; `file:` atau protokol aplikasi
+/// lain dari isi dokumen tidak boleh menjalankan apa pun.
+fn is_external_link(scheme: &str) -> bool {
+    matches!(scheme, "http" | "https" | "mailto")
+}
+
 pub fn create_main_window(app: &tauri::App, splash_window: bool) -> tauri::Result<WebviewWindow> {
     let config = app
         .config()
@@ -46,6 +52,16 @@ pub fn create_main_window(app: &tauri::App, splash_window: bool) -> tauri::Resul
 
     let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
         .initialization_script(crate::splash::init_script(app.handle(), splash_window));
+    // WebView2 membuang permintaan jendela baru tanpa handler, jadi link luar
+    // (About, Dukung, link di pratinjau) diteruskan ke browser sistem.
+    builder = builder.on_new_window(|url, _| {
+        if is_external_link(url.scheme())
+            && let Err(e) = open::that_detached(url.as_str())
+        {
+            eprintln!("[window] failed to open link: {e}");
+        }
+        tauri::webview::NewWindowResponse::Deny
+    });
     // CAMark is a document studio; open it maximized so the editor + side panels
     // get full space by default. Users can still restore to the last size manually.
     builder = builder.maximized(true);
@@ -294,4 +310,19 @@ pub fn clear_caches(window: &WebviewWindow) -> bool {
 #[cfg(not(any(windows, target_os = "linux")))]
 mod memory {
     pub fn install(_window: &tauri::WebviewWindow) {}
+}
+
+#[cfg(test)]
+mod external_link_tests {
+    use super::is_external_link;
+
+    #[test]
+    fn only_web_and_mail_links_reach_the_os() {
+        for ok in ["http", "https", "mailto"] {
+            assert!(is_external_link(ok), "{ok}");
+        }
+        for no in ["file", "javascript", "data", "ms-msdt", "tauri"] {
+            assert!(!is_external_link(no), "{no}");
+        }
+    }
 }

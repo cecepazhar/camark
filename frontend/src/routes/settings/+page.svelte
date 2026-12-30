@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { t } from '$lib/i18n/index.svelte';
   import { Button, Input, Badge, ProGate, PageHeader } from '@cecepazhar/caui';
+  import SupportSection from '$lib/components/SupportSection.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import ProfileAvatar from '$lib/components/ProfileAvatar.svelte';
   import AvatarPicker from '$lib/components/AvatarPicker.svelte';
@@ -854,7 +855,8 @@
         </div>
         <div>
           <h2 class="text-lg font-semibold text-neutral-900 dark:text-white">CAMark Studio</h2>
-          <p class="{MUTED} text-xs mt-0.5">{t('settings.about.subtitle')}</p>
+          <p class="text-xs text-neutral-800 dark:text-neutral-200">{t('about.madeBy')} · v{APP_VERSION}</p>
+          <p class="{MUTED} text-xs mt-0.5">{t('about.tagline')}</p>
         </div>
       </div>
 
@@ -896,6 +898,8 @@
           </a>
         </div>
       </div>
+
+      <SupportSection />
     </div>
   {/if}
 </div>

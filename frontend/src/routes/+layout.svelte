@@ -10,6 +10,7 @@
   import FeedbackModal from '$lib/components/FeedbackModal.svelte';
   import CrashReportModal from '$lib/components/CrashReportModal.svelte';
   import AboutModal from '$lib/components/AboutModal.svelte';
+  import SupportDialog from '$lib/components/SupportDialog.svelte';
   import { getPendingCrashReport, type ScrubbedCrashReport } from '$lib/api/crash';
   import ProfileMenu from '$lib/components/ProfileMenu.svelte';
   import { getFeedbackPromptState } from '$lib/stores/feedbackStore.svelte';
@@ -680,6 +681,8 @@ import {
     {#if feedbackPrompt.show}
       <FeedbackModal onClose={() => feedbackPrompt.close()} />
     {/if}
+
+    <SupportDialog />
 
     {#if showAboutModal}
       <AboutModal onClose={() => (showAboutModal = false)} />

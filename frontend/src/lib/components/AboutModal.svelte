@@ -1,7 +1,8 @@
 <script lang="ts">
   import { t } from '$lib/i18n/index.svelte';
   import Logo from './Logo.svelte';
-  import { APP_VERSION, REPO_URL, WEBSITE_URL, AUTHOR_NAME, AUTHOR_URL, CONTACT_EMAIL, INCUBATOR_NAME } from '$lib/appInfo';
+  import SupportSection from './SupportSection.svelte';
+  import { APP_VERSION, REPO_URL, WEBSITE_URL, AUTHOR_NAME, AUTHOR_URL } from '$lib/appInfo';
 
   let { onClose }: { onClose: () => void } = $props();
 </script>
@@ -20,7 +21,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="about-title"
-    class="no-drag relative w-full max-w-sm rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141414] shadow-2xl p-6 text-center"
+    class="no-drag relative w-full max-w-sm max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141414] shadow-2xl p-6 text-center"
   >
     <button
       type="button"
@@ -35,10 +36,24 @@
       <Logo size={48} mode="brand" />
     </div>
     <h2 id="about-title" class="text-lg font-bold text-neutral-900 dark:text-white">CAMark</h2>
+    <p class="text-xs text-neutral-600 dark:text-neutral-300">{t('about.madeBy')}</p>
     <p class="mt-1 text-xs font-mono text-sky-600 dark:text-sky-400">v{APP_VERSION}</p>
     <p class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
       {t('about.tagline')}
     </p>
+
+    <!-- Dedication Card -->
+    <div class="mt-4 p-3 rounded-xl bg-sky-500/5 dark:bg-sky-500/10 border border-sky-500/20 dark:border-sky-500/30 text-left">
+      <div class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">
+        <svg class="w-3 h-3 text-sky-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>{t('about.dedication')}</span>
+      </div>
+      <p class="text-xs text-neutral-600 dark:text-neutral-300 italic leading-relaxed">
+        {t('about.dedicationText')}
+      </p>
+    </div>
 
     <dl class="mt-5 text-xs text-left divide-y divide-neutral-100 dark:divide-neutral-800 border-y border-neutral-100 dark:border-neutral-800">
       <div class="flex justify-between py-2">
@@ -59,25 +74,10 @@
           <a href={REPO_URL} target="_blank" rel="noreferrer" class="text-sky-600 dark:text-sky-400 hover:underline font-mono">cecepazhar/camark</a>
         </dd>
       </div>
-      <div class="flex justify-between py-2">
-        <dt class="text-neutral-500">{t('about.builtBy')}</dt>
-        <dd>
-          <a href={AUTHOR_URL} target="_blank" rel="noreferrer" class="text-sky-600 dark:text-sky-400 hover:underline font-medium">{AUTHOR_NAME}</a>
-        </dd>
-      </div>
     </dl>
 
-    <!-- Dedication Card -->
-    <div class="mt-4 p-3 rounded-xl bg-sky-500/5 dark:bg-sky-500/10 border border-sky-500/20 dark:border-sky-500/30 text-left">
-      <div class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">
-        <svg class="w-3 h-3 text-sky-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
-        <span>{t('about.dedication')}</span>
-      </div>
-      <p class="text-xs text-neutral-600 dark:text-neutral-300 italic leading-relaxed">
-        {t('about.dedicationText')}
-      </p>
+    <div class="mt-4">
+      <SupportSection />
     </div>
 
     <div class="mt-4 text-[11px] text-neutral-500 dark:text-neutral-400 flex flex-col items-center justify-center gap-1">
