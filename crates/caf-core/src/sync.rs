@@ -135,6 +135,39 @@ pub fn soft_delete_profile(
     )?;
     Ok(())
 }
+/// Puts a backed-up note over the stored row and undeletes it.
+pub fn restore_note(
+    conn: &rusqlite::Connection,
+    title: &str,
+    content: &str,
+    tags_json: &str,
+    updated_at: &str,
+    visibility: &str,
+    id: &str,
+) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "UPDATE notes SET title = ?1, content = ?2, tags = ?3, rev = rev + 1, updated_at = ?4, visibility = ?5, deleted_at = NULL WHERE id = ?6",
+        rusqlite::params![title, content, tags_json, updated_at, visibility, id],
+    )?;
+    Ok(())
+}
+
+/// Puts a backed-up profile over the stored row and undeletes it. The PIN stays as stored.
+pub fn restore_profile(
+    conn: &rusqlite::Connection,
+    name: &str,
+    role: &str,
+    avatar: &Option<String>,
+    updated_at: &str,
+    id: &str,
+) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "UPDATE profiles SET name = ?1, role = ?2, avatar = ?3, rev = rev + 1, updated_at = ?4, deleted_at = NULL WHERE id = ?5",
+        rusqlite::params![name, role, avatar, updated_at, id],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

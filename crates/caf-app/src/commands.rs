@@ -47,10 +47,24 @@ pub async fn window_maximize(#[allow(unused_variables)] window: tauri::Window) {
     }
 }
 
+/// Without `confirmed` this asks to close, like the X of a native title bar. The frontend then
+/// answers the request (see `close_guard.rs`): `false` = working on it, `true` = close now.
 #[tauri::command]
-pub async fn window_close(#[allow(unused_variables)] window: tauri::Window) {
+pub async fn window_close(
+    #[allow(unused_variables)] window: tauri::Window,
+    #[allow(unused_variables)] confirmed: Option<bool>,
+) {
     #[cfg(desktop)]
-    let _ = window.close();
+    match confirmed {
+        None => {
+            let _ = window.close();
+        }
+        Some(false) => crate::close_guard::acknowledge(),
+        Some(true) => {
+            crate::close_guard::acknowledge();
+            let _ = window.destroy();
+        }
+    }
 }
 
 #[tauri::command]

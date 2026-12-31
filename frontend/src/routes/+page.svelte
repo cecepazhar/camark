@@ -58,7 +58,9 @@
   }
   import { Button, Input, Badge } from '@cecepazhar/caui';
 
-  import { showToast } from '$lib/stores/uiNotifications.svelte';
+  import { confirmModal, showToast } from '$lib/stores/uiNotifications.svelte';
+  import { createDocSaver } from '$lib/utils/docSaver';
+  import { registerLeaveGuard } from '$lib/utils/leaveGuard';
   import { t, getLocale } from '$lib/i18n/index.svelte';
   import { page } from '$app/state';
   import {
@@ -164,7 +166,7 @@
   } from '$lib/stores/sidebarPanel.svelte';
   import { getPerformance, renderDelayMs } from '$lib/stores/performance.svelte';
   const perfSettings = getPerformance();
-  import { goto } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
 
   // State
   let workspacePath = $state<string>('.');
@@ -1438,8 +1440,9 @@ graph TD;
               rawMarkdown = update.state.doc.toString();
               scheduleRender();
               if (!isLoadingTabDoc) {
-                if (activeTabId) setDirty(activeTabId, true);
-                autoSave();
+                const tabId = editorTabId();
+                if (tabId) setDirty(tabId, true);
+                docSaver.schedule();
               }
               updateDocumentContext({ active_doc_content: rawMarkdown });
             }
@@ -1588,7 +1591,10 @@ graph TD;
       is_vault_doc: isVaultMode,
     });
 
+    const unregisterLeaveGuard = registerLeaveGuard(leaveCurrentDoc);
+
     return () => {
+      unregisterLeaveGuard();
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('camark:reset-folder-root', onResetFolderRoot);
       unregisterApply();
@@ -2506,24 +2512,140 @@ graph TD;
     }
   }
 
-  async function saveVaultDoc() {
-    if (!currentFilePath?.startsWith('vault://') || !isVaultUnlocked) return;
-    const docId = currentFilePath.replace('vault://', '');
-    const title = currentDocTitle.replace(/^🔒\s*/, '');
-    try {
-      await invoke('vault_save_document', {
-        input: { id: docId, title, content: rawMarkdown, tags: [] },
-        callerProfileId: 'default',
-      });
-      const existing = vaultDocs.find((d) => String(d.id) === String(docId));
-      if (existing) {
-        existing.content = rawMarkdown;
-        existing.title = title;
-      }
-    } catch (e) {
-      console.error('Failed to save vault doc:', e);
+  interface DocSnapshot {
+    path: string;
+    title: string;
+    content: string;
+    tabId: string | null;
+  }
+
+  /** Tab of the document in the editor. Not always the active tab: that one may still be loading. */
+  function editorTabId(): string | null {
+    return tabs.find((t) => t.path === currentFilePath)?.id ?? null;
+  }
+
+  async function writeVaultDoc(doc: DocSnapshot) {
+    if (!isVaultUnlocked) throw new Error(t('editor.saveVaultLocked'));
+    const docId = doc.path.replace('vault://', '');
+    const title = doc.title.replace(/^🔒\s*/, '');
+    await invoke('vault_save_document', {
+      input: { id: docId, title, content: doc.content, tags: [] },
+      callerProfileId: 'default',
+    });
+    const existing = vaultDocs.find((d) => String(d.id) === String(docId));
+    if (existing) {
+      existing.content = doc.content;
+      existing.title = title;
     }
   }
+
+  async function writeWorkspaceDoc(doc: DocSnapshot) {
+    const newStamp = await invoke<string>('workspace_write_file', {
+      filePath: doc.path,
+      content: doc.content,
+      expectedStamp: (doc.tabId && getTabVersionStamp(doc.tabId)) || currentVersionStamp,
+    });
+    if (currentFilePath === doc.path) currentVersionStamp = newStamp;
+    if (doc.tabId) {
+      setTabVersionStamp(doc.tabId, newStamp);
+      setTabChangedOnDisk(doc.tabId, false);
+    }
+    if (/\.(md|markdown)$/i.test(doc.path)) {
+      noteContentCache.set(doc.path, { mtime: noteContentCache.get(doc.path)?.mtime, content: doc.content, stamp: newStamp });
+      rebuildIndexFromCache();
+    }
+  }
+
+  // Shown once per problem: autosave retries on every edit and would repeat the same toast.
+  let lastSaveError = '';
+
+  function handleSaveError(doc: DocSnapshot, e: any) {
+    console.error('Save failed:', e);
+    if (doc.tabId) setDirty(doc.tabId, true);
+    const isConflict = e?.kind === 'Conflict' || (typeof e === 'string' && e.includes('Conflict'));
+    if (isConflict) {
+      conflictModal = {
+        open: true,
+        filePath: doc.path,
+        fileName: doc.title,
+        currentDiskStamp: e?.current_stamp || e?.payload?.current_stamp || '',
+        myContent: doc.content,
+      };
+      showToast(t('editor.conflictAutoSaveBlocked'), 'error');
+      return;
+    }
+    const message = t('editor.saveFailed', { name: doc.title, error: String(e?.message || e) });
+    if (message !== lastSaveError) showToast(message, 'error');
+    lastSaveError = message;
+  }
+
+  const docSaver = createDocSaver<DocSnapshot>({
+    delayMs: 600,
+    snapshot: () =>
+      // PDF and Office tabs only show a placeholder in the editor; never write that to the file.
+      !currentFilePath || isPdfFile(currentFilePath) || isOfficeFile(currentFilePath)
+        ? null
+        : { path: currentFilePath, title: currentDocTitle, content: rawMarkdown, tabId: editorTabId() },
+    write: async (doc) => {
+      isSaving = true;
+      try {
+        await (doc.path.startsWith('vault://') ? writeVaultDoc(doc) : writeWorkspaceDoc(doc));
+      } finally {
+        setTimeout(() => {
+          isSaving = false;
+        }, 300);
+      }
+    },
+    onSaved: (doc, clean) => {
+      lastSaveError = '';
+      if (clean && doc.tabId) setDirty(doc.tabId, false);
+    },
+    onError: handleSaveError,
+  });
+
+  /**
+   * Call before the editor drops its document. False means stay: the text could not be saved
+   * and the user did not choose to lose it.
+   */
+  async function leaveCurrentDoc(): Promise<boolean> {
+    const mayGo = await docSaver.leave(async () => {
+      if (conflictModal.open) return false; // that dialog already asks what to do
+      return confirmModal(
+        t('editor.unsavedMessage', { name: currentDocTitle }),
+        t('editor.unsavedTitle'),
+        true,
+        t('editor.unsavedDiscard'),
+        t('editor.unsavedStay')
+      );
+    });
+    const tabId = editorTabId();
+    if (mayGo && tabId) setDirty(tabId, false);
+    return mayGo;
+  }
+
+  /** The editor's document now matches the disk, or its text was stored elsewhere. */
+  function markEditorDocSaved() {
+    docSaver.discard();
+    const tabId = editorTabId();
+    if (tabId) setDirty(tabId, false);
+  }
+
+  function isEditorDocInside(path: string): boolean {
+    return (
+      currentFilePath !== null &&
+      (currentFilePath === path || currentFilePath.startsWith(`${path}/`) || currentFilePath.startsWith(`${path}\\`))
+    );
+  }
+
+  // Settings and the other pages unmount the editor.
+  beforeNavigate((navigation) => {
+    if (navigation.willUnload || !navigation.to || !docSaver.pending) return;
+    const { url } = navigation.to;
+    navigation.cancel();
+    void leaveCurrentDoc().then((mayGo) => {
+      if (mayGo) void goto(url);
+    });
+  });
 
   let currentVersionStamp = $state<string>('');
   let conflictModal = $state<{
@@ -2555,6 +2677,7 @@ graph TD;
         setDirty(activeTabId, false);
         setTabChangedOnDisk(activeTabId, false);
       }
+      docSaver.discard();
       conflictModal.open = false;
       showToast(t('editor.conflictKeptMineSuccess'), 'success');
     } catch (e: any) {
@@ -2581,6 +2704,7 @@ graph TD;
         });
       }
       renderMarkdown(newContent);
+      markEditorDocSaved();
       conflictModal.open = false;
       showToast(t('editor.conflictReloadedSuccess'), 'info');
     } catch (e: any) {
@@ -2615,6 +2739,7 @@ graph TD;
         expectedStamp: '*',
       });
 
+      markEditorDocSaved();
       conflictModal.open = false;
       showToast(t('editor.conflictSavedCopySuccess', { copyName }), 'success');
       if (workspacePath) {
@@ -2624,95 +2749,6 @@ graph TD;
     } catch (e: any) {
       showToast(`Save copy failed: ${e?.message || e}`, 'error');
     }
-  }
-
-  let saveTimeout: any;
-  function autoSave() {
-    if (!currentFilePath) return;
-    clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(async () => {
-      isSaving = true;
-      try {
-        if (currentFilePath?.startsWith('vault://')) {
-          await saveVaultDoc();
-          if (activeTabId) setDirty(activeTabId, false);
-        } else if (currentFilePath) {
-          const activeStamp = activeTabId ? (getTabVersionStamp(activeTabId) || currentVersionStamp) : currentVersionStamp;
-          const newStamp = await invoke<string>('workspace_write_file', {
-            filePath: currentFilePath,
-            content: rawMarkdown,
-            expectedStamp: activeStamp,
-          });
-          currentVersionStamp = newStamp;
-          if (activeTabId) {
-            setTabVersionStamp(activeTabId, newStamp);
-            setDirty(activeTabId, false);
-            setTabChangedOnDisk(activeTabId, false);
-          }
-          if (/\.(md|markdown)$/i.test(currentFilePath)) {
-            noteContentCache.set(currentFilePath, { mtime: noteContentCache.get(currentFilePath)?.mtime, content: rawMarkdown, stamp: newStamp });
-            rebuildIndexFromCache();
-          }
-        }
-      } catch (e: any) {
-        console.error('Save failed:', e);
-        const isConflict = e?.kind === 'Conflict' || (typeof e === 'string' && (e.startsWith('Conflict') || e.includes('Conflict')));
-        if (isConflict) {
-          const conflictStamp = e?.current_stamp || e?.payload?.current_stamp || '';
-          conflictModal = {
-            open: true,
-            filePath: currentFilePath ?? '',
-            fileName: currentDocTitle ?? '',
-            currentDiskStamp: conflictStamp,
-            myContent: rawMarkdown,
-          };
-          showToast(t('editor.conflictAutoSaveBlocked'), 'error');
-        }
-      } finally {
-        setTimeout(() => {
-          isSaving = false;
-        }, 300);
-      }
-    }, 600);
-  }
-
-  async function flushCurrentSave() {
-    if (saveTimeout) {
-      clearTimeout(saveTimeout);
-      saveTimeout = null;
-    }
-    if (currentFilePath?.startsWith('vault://')) {
-      await saveVaultDoc();
-    } else if (currentFilePath) {
-      try {
-        const activeStamp = activeTabId ? (getTabVersionStamp(activeTabId) || currentVersionStamp) : currentVersionStamp;
-        const newStamp = await invoke<string>('workspace_write_file', {
-          filePath: currentFilePath,
-          content: rawMarkdown,
-          expectedStamp: activeStamp,
-        });
-        currentVersionStamp = newStamp;
-        if (activeTabId) {
-          setTabVersionStamp(activeTabId, newStamp);
-          setDirty(activeTabId, false);
-          setTabChangedOnDisk(activeTabId, false);
-        }
-      } catch (e: any) {
-        console.error('Failed writing file on flush:', e);
-        const isConflict = e?.kind === 'Conflict' || (typeof e === 'string' && (e.startsWith('Conflict') || e.includes('Conflict')));
-        if (isConflict) {
-          const conflictStamp = e?.current_stamp || e?.payload?.current_stamp || '';
-          conflictModal = {
-            open: true,
-            filePath: currentFilePath ?? '',
-            fileName: currentDocTitle ?? '',
-            currentDiskStamp: conflictStamp,
-            myContent: rawMarkdown,
-          };
-        }
-      }
-    }
-    if (activeTabId) setDirty(activeTabId, false);
   }
 
   async function loadTabContent(tab: DocTab) {
@@ -2867,13 +2903,10 @@ graph TD;
   }
 
   async function handleSelectTab(id: string) {
-    setActiveTab(id);
     const target = tabs.find((t) => t.id === id);
     if (!target) return;
-    const prevActive = getActiveTab();
-    if (prevActive && prevActive.isDirty) {
-      await flushCurrentSave();
-    }
+    if (target.path !== currentFilePath && !(await leaveCurrentDoc())) return;
+    setActiveTab(id);
     await loadTabContent(target);
   }
 
@@ -2920,15 +2953,18 @@ graph TD;
         await handleCloseTab(target.id);
         break;
       case 'closeOthers':
+        if (target.path !== currentFilePath && !(await leaveCurrentDoc())) return;
         closeOtherTabs(target.id);
         await loadTabContent(target);
         break;
       case 'closeRight':
+        if (!(await leaveCurrentDoc())) return;
         closeTabsToRight(target.id);
         const cur = getActiveTab();
         if (cur) await loadTabContent(cur);
         break;
       case 'closeAll':
+        if (!(await leaveCurrentDoc())) return;
         closeAllTabs();
         currentFilePath = null;
         currentDocTitle = 'Untitled Document.md';
@@ -2962,6 +2998,7 @@ graph TD;
   }
 
   async function handleCloseTab(id: string) {
+    if (id === editorTabId() && !(await leaveCurrentDoc())) return;
     closeTab(id);
     const nextActive = getActiveTab();
     if (nextActive) {
@@ -2992,6 +3029,7 @@ graph TD;
 
   async function openFile(node: FileNode) {
     if (node.is_dir) return;
+    if (node.path !== currentFilePath && !(await leaveCurrentDoc())) return;
     recentPaths = [node.path, ...recentPaths.filter((p) => p !== node.path)].slice(0, 30);
     try {
       openTab(node.path, node.name, false);
@@ -3125,6 +3163,9 @@ graph TD;
 
   async function leaveVaultMode() {
     isVaultMode = false;
+    // Needs the key. If it fails the text stays in the editor as unsaved, so locking is safe.
+    await docSaver.flush();
+    if (isVaultMode) return; // the user went back to the vault meanwhile
     isVaultUnlocked = false;
     vaultDocs = [];
     try {
@@ -3155,6 +3196,8 @@ graph TD;
       vaultModalOpen = false;
       vaultPassword = '';
       vaultConfirmPassword = '';
+      // A vault document edited while the vault was locked can be saved now.
+      await docSaver.flush();
       await loadVaultDocs();
       showToast(isVaultSetup ? 'Master password set & vault unlocked' : 'Vault unlocked', 'success');
     } catch (e: any) {
@@ -3194,6 +3237,8 @@ graph TD;
       await enterVaultMode();
       return;
     }
+    // Also for the document already open: it is reloaded from the list below.
+    if (!(await leaveCurrentDoc())) return;
     const freshDoc = vaultDocs.find((d) => String(d.id) === String(doc.id)) || doc;
     const tabId = `vault://${freshDoc.id}`;
     const title = `🔒 ${freshDoc.title}`;
@@ -3411,6 +3456,7 @@ graph TD;
     const newPath = parentDir === '.' ? cleanName : `${parentDir}/${cleanName}`;
 
     try {
+      if (isEditorDocInside(target.path)) await docSaver.flush();
       await invoke('workspace_rename_file', { oldPath: target.path, newPath });
       if (!target.is_dir) {
         const cached = noteContentCache.get(target.path);
@@ -3496,7 +3542,10 @@ graph TD;
     deleteModal.loading = true;
 
     try {
+      if (isEditorDocInside(target.path)) await docSaver.flush();
       await invoke('workspace_delete_file', { filePath: target.path });
+      // The file is gone on purpose; closing its tab must not try to save it.
+      if (isEditorDocInside(target.path)) docSaver.discard();
 
       if (!target.is_dir) {
         const tabToClose = tabs.find((t) => t.path === target.path);
@@ -3594,6 +3643,7 @@ graph TD;
         });
         showToast(`Pasted copy "${destName}"`, 'success');
       } else {
+        if (isEditorDocInside(src.path)) await docSaver.flush();
         await invoke('workspace_rename_file', {
           oldPath: src.path,
           newPath: targetPath,
@@ -3855,7 +3905,7 @@ graph TD;
           });
         }
         renderMarkdown(updated);
-        autoSave();
+        docSaver.schedule();
       }
       return;
     }

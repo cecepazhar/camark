@@ -20,6 +20,8 @@
     )
 )]
 
+#[cfg(desktop)]
+mod close_guard;
 mod commands;
 pub mod exporter;
 pub mod fs_watcher;
@@ -211,7 +213,10 @@ pub fn run_with(
 
             // Splash dulu (muncul lebih cepat), lalu jendela utama yang tersembunyi sampai siap.
             let splash_window = splash::create(app);
-            window::create_main_window(app, splash_window)?;
+            #[allow(unused_variables)]
+            let main_window = window::create_main_window(app, splash_window)?;
+            #[cfg(desktop)]
+            close_guard::install(&main_window);
 
             #[cfg(desktop)]
             app.handle()

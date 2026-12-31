@@ -12,6 +12,10 @@ Format ini mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan 
 - Daftar fitur Pro di Pengaturan tidak lagi menyebut fitur gratis (brankas, ekspor HTML) atau sinkronisasi cloud.
 
 ### Fixed
+- **Backup kini memuat dokumen brankas.** Sebelumnya berkas `.cafbackup` hanya berisi profil dan catatan internal, sehingga dokumen brankas tidak ikut. **Buat ulang backup Anda dengan versi ini.**
+- Restore ke brankas baru kini berfungsi, melaporkan kegagalan, dan bersifat semua-atau-tidak-sama-sekali. Dokumen yang sudah diubah tidak ditimpa; versi cadangannya ditambahkan sebagai salinan "(backup)".
+- Ketikan terakhir tidak lagi hilang saat pindah atau menutup tab, membuka file lain, mengunci brankas, memasang update, atau menutup aplikasi.
+- Gagal menyimpan kini menampilkan pesan dan dokumen tetap ditandai belum tersimpan. Bila dokumen itu akan ditinggalkan, CAMark bertanya dulu.
 - Pesan gagal aktivasi kini diterjemahkan; sebelumnya kode errornya tidak pernah cocok.
 - `cargo fmt --check` di Windows tidak lagi gagal karena akhir baris CRLF.
 

@@ -48,6 +48,7 @@ pub mod rbac;
 pub mod secret;
 pub mod session;
 pub mod vault;
+pub mod vault_documents;
 pub mod visibility;
 
 pub use error::CafError;

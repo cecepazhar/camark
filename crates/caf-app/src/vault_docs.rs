@@ -1,6 +1,6 @@
 //! SQLCipher Encrypted Vault Documents storage for CAMark (P4).
 
-use caf_core::db;
+use caf_core::{db, vault_documents};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,19 +34,7 @@ pub async fn list_documents(caller_profile_id: String) -> Result<Vec<VaultDocume
 fn list_documents_sync(caller_profile_id: &str) -> Result<Vec<VaultDocument>, String> {
     let conn = db::open().map_err(|e| e.to_string())?;
 
-    conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS vault_documents (
-            id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            content TEXT NOT NULL,
-            tags TEXT NOT NULL DEFAULT '[]',
-            rev INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT NOT NULL DEFAULT (datetime('now')),
-            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-            owner_profile_id TEXT NOT NULL DEFAULT 'default'
-        );",
-    )
-    .map_err(|e| e.to_string())?;
+    vault_documents::ensure_table(&conn).map_err(|e| e.to_string())?;
 
     let mut stmt = conn
         .prepare("SELECT id, title, content, tags, rev, created_at, updated_at, owner_profile_id FROM vault_documents WHERE owner_profile_id = ?1 ORDER BY updated_at DESC")
@@ -90,6 +78,7 @@ fn save_document_sync(
     caller_profile_id: &str,
 ) -> Result<VaultDocument, String> {
     let conn = db::open().map_err(|e| e.to_string())?;
+    vault_documents::ensure_table(&conn).map_err(|e| e.to_string())?;
     let doc_id = input.id.unwrap_or_else(|| {
         format!(
             "doc_{}",

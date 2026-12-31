@@ -4,6 +4,7 @@ import { checkForAppUpdate, installAppUpdate, isTauriRuntime, type Update } from
 import { errorText } from '$lib/errors';
 import { showToast } from '$lib/stores/uiNotifications.svelte';
 import { t } from '$lib/i18n/index.svelte';
+import { mayLeave } from '$lib/utils/leaveGuard';
 
 export type UpdateStatus =
   | 'idle'
@@ -67,6 +68,8 @@ export async function checkForUpdates({ silent = false } = {}): Promise<void> {
 
 export async function installUpdate(): Promise<void> {
   if (!update || status === 'downloading') return;
+  // Installing ends the app (on Windows without a close request).
+  if (!(await mayLeave())) return;
   status = 'downloading';
   progress = { downloaded: 0, total: null };
   try {

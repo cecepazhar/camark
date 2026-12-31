@@ -41,6 +41,7 @@ import {
   } from '$lib/stores/sidebarPanel.svelte';
   import { loadPerformancePrefs } from '$lib/stores/performance.svelte';
   import { finishBoot } from '$lib/boot';
+  import { CLOSE_REQUESTED, handleCloseRequested } from '$lib/utils/leaveGuard';
 
   let isCollapsed = $state(true);
   let isVaultUnlocked = $state(true); // Open directly without blocking lockscreen
@@ -250,6 +251,11 @@ import {
     };
 
     window.addEventListener('keydown', handleKeyDown);
+
+    // Closing waits until the open document is saved.
+    listen(CLOSE_REQUESTED, () => {
+      handleCloseRequested().catch((err) => console.error('Close request failed:', err));
+    }).catch((err) => console.warn('Close request listen error:', err));
 
     // Global listener for single-instance / system open-file events: ensure we are on the main editor page
     listen<string>('open-file', (event) => {
