@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toNativePath } from '$lib/utils/paths';
   import { t } from '$lib/i18n/index.svelte';
   import FileTreeNode from './FileTreeNode.svelte';
   import type { FileNode } from '$lib/types/fileTree';
@@ -84,7 +85,7 @@
           onToggleDir(node.path);
         }}
         class="flex-1 min-w-0 flex items-center gap-1.5 py-1.5 text-left"
-        title={node.path}
+        title={toNativePath(node.path)}
         aria-expanded={isExpanded}
       >
         <!-- Chevron expand/collapse -->
@@ -215,7 +216,7 @@
           onOpenFile(node);
         }}
         class="flex-1 min-w-0 flex items-center gap-1.5 py-1.5 text-left cursor-grab active:cursor-grabbing"
-        title={node.path}
+        title={toNativePath(node.path)}
       >
         <!-- File Type Icons -->
         {#if node.name.endsWith('.rs')}

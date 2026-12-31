@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toNativePath } from '$lib/utils/paths';
   import { t } from '$lib/i18n/index.svelte';
   export interface TabItem {
     id: string; // path or vault id
@@ -31,7 +32,7 @@
       onclick={() => onSelectTab(tab.id)}
       onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectTab(tab.id); }}
       class="group relative h-7.5 px-3 rounded-t-md flex items-center gap-2 text-xs font-mono transition-all cursor-pointer border-t border-x {isActive ? 'bg-white dark:bg-[#1a1a1a] text-cyan-600 dark:text-cyan-400 border-neutral-300 dark:border-neutral-700/80 shadow-2xs font-semibold' : 'bg-transparent border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200 hover:bg-neutral-200/50 dark:hover:bg-neutral-800/40'}"
-      title={tab.path}
+      title={toNativePath(tab.path)}
     >
       <!-- Active indicator line at top of tab -->
       {#if isActive}

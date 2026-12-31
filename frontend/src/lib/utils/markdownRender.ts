@@ -415,7 +415,7 @@ function autoLinkCode(html: string, knownFiles: Set<string> | string[], currentF
       const trimmed = codeText.trim();
       if (!trimmed) return match;
       const ref = parseCodeFileRef(trimmed);
-      const fileRef = ref.path;
+      const fileRef = ref.path.replace(/\\/g, '/');
 
       let target: string | undefined;
 

@@ -1,6 +1,8 @@
 // Global multi-document tab state for CAMark Markdown Studio.
 // Preserves open docs, active tab, and per-tab viewMode across route changes & session.
 
+import { baseName, toAppPath } from '$lib/utils/paths';
+
 export interface DocTab {
   id: string; // unique key: filepath or `vault://id`
   path: string; // filesystem path OR `vault://id`
@@ -9,6 +11,31 @@ export interface DocTab {
   isDirty: boolean;
   versionStamp?: string;
   changedOnDisk?: boolean;
+}
+
+interface StoredTab {
+  id: string;
+  path: string;
+  title: string;
+  isVault: boolean;
+}
+
+/** Older versions stored Windows paths with `\`, sometimes the same file in two spellings. */
+export function readStoredTabs(raw: string): DocTab[] {
+  const byId = new Map<string, DocTab>();
+  for (const tab of JSON.parse(raw) as StoredTab[]) {
+    const id = toAppPath(tab.id);
+    if (byId.has(id)) continue;
+    // The old code took the whole path for the name.
+    const title = tab.isVault ? tab.title : baseName(toAppPath(tab.title));
+    byId.set(id, { ...tab, id, path: toAppPath(tab.path), title, isDirty: false });
+  }
+  return [...byId.values()];
+}
+
+function readStoredActiveId(): string | null {
+  const id = localStorage.getItem(ACTIVE_TAB_KEY);
+  return id === null ? null : toAppPath(id);
 }
 
 export type ViewMode = 'editor' | 'live' | 'split' | 'preview';
@@ -30,10 +57,9 @@ function getInitialTabs(): { tabs: DocTab[]; activeTabId: string | null } {
   if (typeof localStorage === 'undefined') return { tabs: [], activeTabId: null };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    const activeRaw = localStorage.getItem(ACTIVE_TAB_KEY);
+    const activeRaw = readStoredActiveId();
     if (raw) {
-      const parsed = JSON.parse(raw) as Array<{ id: string; path: string; title: string; isVault: boolean }>;
-      const t = parsed.map((p) => ({ ...p, isDirty: false }));
+      const t = readStoredTabs(raw);
       const a = activeRaw && t.some((tab) => tab.id === activeRaw) ? activeRaw : (t[0]?.id ?? null);
       return { tabs: t, activeTabId: a };
     }
@@ -77,11 +103,10 @@ export function restoreTabs() {
   if (typeof localStorage === 'undefined') return;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    const activeRaw = localStorage.getItem(ACTIVE_TAB_KEY);
+    const activeRaw = readStoredActiveId();
     const vm = localStorage.getItem(VIEW_MODE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Array<{ id: string; path: string; title: string; isVault: boolean }>;
-      tabs = parsed.map((p) => ({ ...p, isDirty: false }));
+      tabs = readStoredTabs(raw);
     }
     activeTabId = activeRaw && tabs.some((t) => t.id === activeRaw) ? activeRaw : (tabs[0]?.id ?? null);
     if (vm === 'editor' || vm === 'live' || vm === 'split' || vm === 'preview') {

@@ -138,6 +138,10 @@ pub fn start_watching_with_callback<P: AsRef<Path>>(
         Ok(c) => c,
         Err(_) => raw_dir.to_path_buf(),
     };
+    // Events carry canonical paths. Report them under the folder as the caller named it, or
+    // they match no open file when it is on a mapped drive or behind a link.
+    let requested_dir = raw_dir.to_path_buf();
+    let watched_dir = dir.clone();
 
     // Stop any existing watcher
     stop_watching();
@@ -200,8 +204,11 @@ pub fn start_watching_with_callback<P: AsRef<Path>>(
                     pending.retain(|path, (kind, timestamp)| {
                         if now.duration_since(*timestamp) >= debounce_duration {
                             if !should_ignore_path(path) {
+                                let reported = path
+                                    .strip_prefix(&watched_dir)
+                                    .map_or_else(|_| path.clone(), |rel| requested_dir.join(rel));
                                 ready.push(WorkspaceFileChange {
-                                    path: path.to_string_lossy().to_string(),
+                                    path: crate::app_paths::to_app_path(&reported),
                                     kind: *kind,
                                 });
                             }
@@ -277,7 +284,7 @@ mod tests {
             event
                 .changes
                 .iter()
-                .any(|c| c.path.contains("external_note.md"))
+                .any(|c| c.path == crate::app_paths::to_app_path(&file1))
         );
 
         // 2. App-originated write: record_app_write followed by write

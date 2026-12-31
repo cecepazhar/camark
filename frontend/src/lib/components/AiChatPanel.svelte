@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { baseName, toAppPath } from '$lib/utils/paths';
   import { invoke } from '@tauri-apps/api/core';
   import { t } from '$lib/i18n/index.svelte';
   import { chatWithAi } from '$lib/api/ai';
@@ -116,8 +117,8 @@
     // 3. Fallback text/plain path
     const plainText = e.dataTransfer?.getData('text/plain');
     if (plainText && plainText.trim()) {
-      const path = plainText.trim();
-      const name = path.split('/').pop() || 'document.md';
+      const path = toAppPath(plainText.trim());
+      const name = baseName(path) || 'document.md';
       try {
         const res = await invoke<any>('workspace_read_file', { filePath: path });
         const content = typeof res === 'string' ? res : (res?.content ?? '');

@@ -2,7 +2,21 @@
   import { onMount, tick, untrack } from 'svelte';
   import { invoke, convertFileSrc } from '@tauri-apps/api/core';
   import { listen } from '@tauri-apps/api/event';
+  import { documentDir } from '@tauri-apps/api/path';
   import { open } from '@tauri-apps/plugin-dialog';
+  import {
+    baseName,
+    breadcrumbs,
+    dirName,
+    isAbsolutePath,
+    isInside,
+    isRootPath,
+    joinPath,
+    normalizePath,
+    toAppPath,
+    toNativePath,
+    trimTrailingSlash,
+  } from '$lib/utils/paths';
   import {
     EditorView,
     drawSelection,
@@ -584,13 +598,10 @@ graph TD;
     if (!currentFilePath || currentFilePath.startsWith('vault://')) return null;
     // currentFilePath is workspace-relative (e.g. `notes/sub/file.md`); join with
     // the workspace root. If it's already absolute, use its dir directly.
-    if (currentFilePath.startsWith('/')) {
-      return currentFilePath.replace(/\/[^/]+$/, '') || '/';
-    }
-    const relDir = currentFilePath.includes('/') ? currentFilePath.slice(0, currentFilePath.lastIndexOf('/')) : '';
-    const root = (workspacePath === '.' ? '' : workspacePath.replace(/\/+$/, ''));
-    const base = relDir ? `${root}/${relDir}` : root;
-    return base === '' ? null : base;
+    const dir = dirName(currentFilePath);
+    if (isAbsolutePath(dir)) return dir;
+    const base = dir === '.' ? workspacePath : joinPath(workspacePath, dir);
+    return base === '' || base === '.' ? null : trimTrailingSlash(base);
   });
 
   // Opsi A: hide the tab scroll buttons when there are few open tabs — with a
@@ -1488,8 +1499,7 @@ graph TD;
       .then(async (path) => {
         if (path) {
           lastOpenFileEvent = { path, timestamp: Date.now() };
-          const parts = path.split('/');
-          const name = parts[parts.length - 1] || 'document.md';
+          const name = baseName(path) || 'document.md';
           await openFile({ name, path, is_dir: false });
         }
       })
@@ -1507,8 +1517,7 @@ graph TD;
           return;
         }
         lastOpenFileEvent = { path: event.payload, timestamp: now };
-        const parts = event.payload.split('/');
-        const name = parts[parts.length - 1] || 'document.md';
+        const name = baseName(event.payload) || 'document.md';
         openFile({ name, path: event.payload, is_dir: false });
       }
     }).catch((e) => console.warn('Failed to listen to open-file event:', e));
@@ -1618,7 +1627,7 @@ graph TD;
   const MAX_INDEXED_NOTES = 3000;
 
   const currentNoteKey = $derived(currentFilePath ? noteKey(currentFilePath) : '');
-  const currentNoteName = $derived(currentFilePath ? (currentFilePath.split('/').pop() ?? '') : '');
+  const currentNoteName = $derived(currentFilePath ? baseName(currentFilePath) : '');
   const currentBacklinks = $derived(
     knowledgeIndex && currentNoteKey ? getBacklinks(knowledgeIndex, currentNoteKey) : []
   );
@@ -1656,7 +1665,7 @@ graph TD;
     const inputs = [];
     for (const [path, v] of noteContentCache) {
       const content = path === currentFilePath ? rawMarkdown : v.content;
-      inputs.push({ path, name: path.split('/').pop() ?? path, content });
+      inputs.push({ path, name: baseName(path), content });
     }
     knowledgeIndex = buildIndex(inputs);
   }
@@ -1706,7 +1715,7 @@ graph TD;
   }
 
   async function openPathAtLine(path: string, line = 0, heading = '') {
-    const node = findNodeByPath(fileTree, path) ?? { name: path.split('/').pop() ?? path, path, is_dir: false };
+    const node = findNodeByPath(fileTree, path) ?? { name: baseName(path), path, is_dir: false };
     await openFile(node);
     await tick();
     setTimeout(() => {
@@ -1722,33 +1731,20 @@ graph TD;
     }, 120);
   }
 
-  /** Normalize a path without touching the filesystem (collapse . and ..). */
-  function normalizeWorkspacePath(path: string): string {
-    const parts = path.replace(/\\/g, '/').split('/');
-    const out: string[] = [];
-    for (const part of parts) {
-      if (part === '..') out.pop();
-      else if (part !== '.' && part !== '') out.push(part);
-    }
-    return (path.startsWith('/') ? '/' : '') + out.join('/');
-  }
-
   /**
    * Resolve a relative/known file reference to an absolute workspace path.
    * Handles `sub/file.md`, `./file.md`, paths relative to the current file,
    * and a basename fallback.
    */
   function resolveWorkspaceFile(ref: string): string | null {
-    const clean = ref.trim();
+    // Links written with `\` are common in notes made on Windows, whatever system reads them.
+    const clean = ref.trim().replace(/\\/g, '/');
     if (!clean) return null;
     if (knownFilesSet.has(clean)) return clean;
 
-    const dir = currentFilePath && !currentFilePath.startsWith('vault://') && currentFilePath.includes('/')
-      ? currentFilePath.slice(0, currentFilePath.lastIndexOf('/'))
-      : '';
-    const candidates = dir ? [`${dir}/${clean}`, clean] : [clean];
-    for (const candidate of candidates) {
-      const normalized = normalizeWorkspacePath(candidate);
+    const dir = currentFilePath && !currentFilePath.startsWith('vault://') ? dirName(currentFilePath) : '.';
+    for (const candidate of [joinPath(dir, clean), clean]) {
+      const normalized = normalizePath(candidate);
       if (knownFilesSet.has(normalized)) return normalized;
     }
 
@@ -1758,7 +1754,7 @@ graph TD;
     for (const known of knownFilesSet) {
       if (known.endsWith(suffix)) return known;
     }
-    return findNoteByName(clean.split('/').pop() ?? clean)?.path ?? null;
+    return findNoteByName(baseName(clean))?.path ?? null;
   }
 
   // Open a note referenced by its (possibly relative) link target name
@@ -1825,7 +1821,7 @@ graph TD;
         files++;
         links += r.count;
       } catch {
-        failed.push(path.split('/').pop() ?? path);
+        failed.push(baseName(path));
       }
     }
     if (links > 0) showToast(t('editor.linksUpdated', { count: links, files }), 'success');
@@ -1834,8 +1830,7 @@ graph TD;
 
   async function createNoteFromSwitcher(name: string) {
     const clean = name.replace(/[\\/:*?"<>|]/g, '-').replace(/\.md$/i, '');
-    const base = workspacePath === '.' ? '' : workspacePath.replace(/\/+$/, '') + '/';
-    const path = `${base}${clean}.md`;
+    const path = joinPath(workspacePath, `${clean}.md`);
     try {
       await invoke('workspace_create_file', { filePath: path });
       await loadDirectory(workspacePath);
@@ -1887,8 +1882,8 @@ graph TD;
 
   async function moveNodeToDir(srcPath: string, dirPath: string) {
     const node = findNodeByPath(fileTree, srcPath);
-    if (!node || srcPath === dirPath || dirPath.startsWith(srcPath + '/')) return;
-    if (getParentPath(srcPath) === dirPath) return;
+    if (!node || isInside(dirPath, srcPath)) return;
+    if (dirName(srcPath) === dirPath) return;
     fileClipboard = { mode: 'cut', node };
     await handlePaste(dirPath);
   }
@@ -2168,27 +2163,35 @@ graph TD;
   }
 
   function goUpFolder() {
-    if (!workspacePath || workspacePath === '.' || workspacePath === '/') return;
-    const clean = workspacePath.replace(/\/+$/, '');
-    const parent = clean.includes('/') ? clean.substring(0, clean.lastIndexOf('/')) : '.';
-    loadDirectory(parent, true);
+    if (!canGoUp) return;
+    loadDirectory(dirName(workspacePath), true);
   }
 
   // Breadcrumb segments from current workspacePath
-  const folderBreadcrumb = $derived<string[]>(
-    (workspacePath && workspacePath !== '.')
-      ? workspacePath.replace(/\/+$/, '').split('/').filter(Boolean)
-      : []
-  );
-  const canGoUp = $derived(!!workspacePath && workspacePath !== '.' && workspacePath !== '/');
+  const folderBreadcrumb = $derived(breadcrumbs(workspacePath));
+  const canGoUp = $derived(!!workspacePath && workspacePath !== '.' && !isRootPath(workspacePath));
   const canGoBack = $derived(folderNavHistory.length > 1);
+
+  /** Entries saved by older versions can hold the same Windows path in two spellings. */
+  function uniqueByAppPath<T extends { path: string }>(entries: T[]): T[] {
+    const byPath = new Map<string, T>();
+    for (const entry of entries) {
+      const path = toAppPath(entry.path);
+      if (!byPath.has(path)) byPath.set(path, { ...entry, path });
+    }
+    return [...byPath.values()];
+  }
 
   function loadWorkspacesAndTemplates(): boolean {
     if (typeof localStorage === 'undefined') return false;
     try {
       const rawWs = localStorage.getItem('camark_custom_workspaces');
       if (rawWs) {
-        customWorkspaces = JSON.parse(rawWs);
+        customWorkspaces = (JSON.parse(rawWs) as CustomWorkspace[]).map((ws) => ({
+          ...ws,
+          folders: [...new Set((ws.folders ?? []).map((f) => toAppPath(f)))],
+          favoritePaths: uniqueByAppPath(ws.favoritePaths ?? []),
+        }));
       }
       const rawTmpl = localStorage.getItem('camark_custom_formations');
       if (rawTmpl) {
@@ -2237,7 +2240,7 @@ graph TD;
         title: t('editor.selectFolderForWorkspace'),
       });
       if (selected && typeof selected === 'string') {
-        const clean = selected.replace(/\/+$/, '');
+        const clean = trimTrailingSlash(toAppPath(selected));
         if (multiRootFolders.includes(clean)) {
           showToast(t('editor.folderAlreadyInWorkspace'), 'info');
           return;
@@ -2246,7 +2249,7 @@ graph TD;
         if (!activeWorkspace) {
           activeWorkspace = {
             id: `ws_${Date.now()}`,
-            name: clean.split('/').filter(Boolean).pop() || 'Workspace',
+            name: baseName(clean) || clean,
             folders: [clean],
             favoritePaths: []
           };
@@ -2282,7 +2285,7 @@ graph TD;
     for (const folder of multiRootFolders) {
       try {
         const children = await invoke<FileNode[]>('workspace_list_directory', { dirPath: folder });
-        const folderName = folder.split('/').filter(Boolean).pop() || folder;
+        const folderName = baseName(folder) || folder;
         trees.push({
           name: folderName,
           path: folder,
@@ -2423,7 +2426,7 @@ graph TD;
     try {
       const raw = localStorage.getItem('camark_folder_bookmarks');
       if (raw) {
-        folderBookmarks = JSON.parse(raw);
+        folderBookmarks = uniqueByAppPath(JSON.parse(raw) as FolderBookmark[]);
       }
     } catch (e) {
       console.warn('Failed to parse bookmarks:', e);
@@ -2439,8 +2442,8 @@ graph TD;
 
   function bookmarkCurrentFolder() {
     if (!workspacePath || workspacePath === '.') return;
-    const clean = workspacePath.replace(/\/+$/, '');
-    const folderName = clean.split('/').filter(Boolean).pop() || clean;
+    const clean = trimTrailingSlash(workspacePath);
+    const folderName = baseName(clean) || clean;
     if (folderBookmarks.some((b) => b.path === clean)) {
       showToast(t('editor.folderAlreadyBookmarked', { name: folderName }), 'info');
       return;
@@ -2467,9 +2470,8 @@ graph TD;
   async function applyFolderFormation(template: FolderFormationTemplate) {
     if (!workspacePath) return;
     try {
-      const baseDir = workspacePath === '.' ? '' : workspacePath.replace(/\/+$/, '') + '/';
       for (const f of template.folders) {
-        const fullDir = `${baseDir}${f}`;
+        const fullDir = joinPath(workspacePath, toAppPath(f));
         await invoke('workspace_create_directory', { dirPath: fullDir });
       }
       await loadDirectory(workspacePath);
@@ -2477,23 +2479,6 @@ graph TD;
       showToast(t('editor.templateApplied'), 'success');
     } catch (e) {
       showToast(String(e), 'error');
-    }
-  }
-
-  async function navigateUp() {
-    if (workspacePath === '.' || !workspacePath) {
-      // Already at root or relative root, attempt to query canonical parent or keep dot
-      return;
-    }
-    const cleanPath = workspacePath.replace(/\/+$/, '');
-    const lastSlash = cleanPath.lastIndexOf('/');
-    if (lastSlash === -1) {
-      await loadDirectory('.');
-    } else if (lastSlash === 0) {
-      await loadDirectory('/');
-    } else {
-      const parent = cleanPath.substring(0, lastSlash);
-      await loadDirectory(parent);
     }
   }
 
@@ -2505,7 +2490,7 @@ graph TD;
         title: t('editor.selectWorkspaceFolder'),
       });
       if (selected && typeof selected === 'string') {
-        await loadDirectory(selected);
+        await loadDirectory(toAppPath(selected));
       }
     } catch (e) {
       console.warn('Failed to select folder:', e);
@@ -2631,10 +2616,7 @@ graph TD;
   }
 
   function isEditorDocInside(path: string): boolean {
-    return (
-      currentFilePath !== null &&
-      (currentFilePath === path || currentFilePath.startsWith(`${path}/`) || currentFilePath.startsWith(`${path}\\`))
-    );
+    return currentFilePath !== null && isInside(currentFilePath, path);
   }
 
   // Settings and the other pages unmount the editor.
@@ -2724,13 +2706,11 @@ graph TD;
       const dateStr = `${yyyy}-${mm}-${dd} ${hh}${min}`;
 
       const origPath = conflictModal.filePath;
-      const lastSlash = origPath.lastIndexOf('/');
-      const dir = lastSlash >= 0 ? origPath.substring(0, lastSlash) : '';
       const origName = conflictModal.fileName;
       const baseName = origName.replace(/\.(md|markdown)$/i, '');
       const ext = origName.includes('.') ? origName.substring(origName.lastIndexOf('.')) : '.md';
       const copyName = `${baseName} (konflik ${dateStr})${ext}`;
-      const copyPath = dir ? `${dir}/${copyName}` : copyName;
+      const copyPath = joinPath(dirName(origPath), copyName);
 
       await invoke('workspace_create_file', { filePath: copyPath });
       await invoke('workspace_write_file', {
@@ -2978,7 +2958,7 @@ graph TD;
         renderedHtml = '';
         break;
       case 'copyPath':
-        await navigator.clipboard.writeText(target.path);
+        await navigator.clipboard.writeText(toNativePath(target.path));
         showToast(t('editor.pathCopied'), 'success');
         break;
       case 'copyName':
@@ -3040,13 +3020,9 @@ graph TD;
       }
 
       // Don't override workspacePath if opened file is already inside current workspacePath
-      const lastSlash = node.path.lastIndexOf('/');
-      if (lastSlash > 0) {
-        const parentDir = node.path.substring(0, lastSlash);
-        const isInsideWorkspace =
-          workspacePath !== '.' &&
-          (node.path === workspacePath ||
-            node.path.startsWith(workspacePath.endsWith('/') ? workspacePath : `${workspacePath}/`));
+      const parentDir = dirName(node.path);
+      if (parentDir !== '.') {
+        const isInsideWorkspace = !!workspacePath && workspacePath !== '.' && isInside(node.path, workspacePath);
         if (!isInsideWorkspace && parentDir !== workspacePath) {
           loadDirectory(parentDir);
         }
@@ -3068,9 +3044,8 @@ graph TD;
         ],
       });
       if (selected) {
-        const path = String(selected);
-        const parts = path.split('/');
-        const name = parts[parts.length - 1] || path;
+        const path = toAppPath(String(selected));
+        const name = baseName(path) || path;
         await openFile({ name, path, is_dir: false });
       }
     } catch (e) {
@@ -3123,9 +3098,7 @@ graph TD;
   }
 
   async function openSearchResult(r: { path: string; line: number }) {
-    const parts = r.path.split('/');
-    const name = parts[parts.length - 1] || r.path;
-    const node: FileNode = { name, path: r.path, is_dir: false };
+    const node: FileNode = { name: baseName(r.path), path: r.path, is_dir: false };
     await openFile(node);
     await openPathAtLine(r.path, r.line, '');
     searchResults = [];
@@ -3263,13 +3236,6 @@ graph TD;
     });
   }
 
-  function getParentPath(filePath: string): string {
-    const parts = filePath.split('/');
-    if (parts.length <= 1) return '.';
-    parts.pop();
-    return parts.join('/') || '/';
-  }
-
   function getDuplicateName(originalName: string, isDir: boolean): string {
     if (isDir) {
       return `${originalName} copy`;
@@ -3385,7 +3351,7 @@ graph TD;
     }
 
     const dir = fileModal.targetDir || workspacePath;
-    const targetPath = dir === '.' ? cleanName : `${dir}/${cleanName}`;
+    const targetPath = joinPath(dir, toAppPath(cleanName));
 
     if (fileModal.type === 'file') {
       try {
@@ -3396,7 +3362,7 @@ graph TD;
           next.add(dir);
           expandedDirs = next;
         }
-        openFile({ name: cleanName, path: targetPath, is_dir: false });
+        openFile({ name: baseName(targetPath), path: targetPath, is_dir: false });
         fileModal.open = false;
         showToast(t('editor.fileCreated', { name: cleanName }), 'success');
       } catch (e) {
@@ -3453,8 +3419,8 @@ graph TD;
       return;
     }
 
-    const parentDir = getParentPath(target.path);
-    const newPath = parentDir === '.' ? cleanName : `${parentDir}/${cleanName}`;
+    const parentDir = dirName(target.path);
+    const newPath = joinPath(parentDir, toAppPath(cleanName));
 
     try {
       if (isEditorDocInside(target.path)) await docSaver.flush();
@@ -3501,7 +3467,7 @@ graph TD;
         for (const tab of tabs) {
           if (tab.path === target.path || tab.path.startsWith(prefix)) {
             tab.path = newPrefix + tab.path.slice(prefix.length);
-            tab.title = tab.path.split('/').pop() || tab.title;
+            tab.title = baseName(tab.path) || tab.title;
             if (tab.id === activeTabId) {
               currentFilePath = tab.path;
               currentDocTitle = tab.title;
@@ -3582,9 +3548,9 @@ graph TD;
     const target = node || selectedFileNode;
     if (!target) return;
 
-    const parentDir = getParentPath(target.path);
+    const parentDir = dirName(target.path);
     const dupName = getDuplicateName(target.name, target.is_dir);
-    const destPath = parentDir === '.' ? dupName : `${parentDir}/${dupName}`;
+    const destPath = joinPath(parentDir, dupName);
 
     try {
       await invoke('workspace_copy_file', {
@@ -3628,13 +3594,13 @@ graph TD;
       }
     }
 
-    const srcParent = getParentPath(src.path);
+    const srcParent = dirName(src.path);
     let destName = src.name;
     if (fileClipboard.mode === 'copy' && targetDir === srcParent) {
       destName = getDuplicateName(src.name, src.is_dir);
     }
 
-    const targetPath = targetDir === '.' ? destName : `${targetDir}/${destName}`;
+    const targetPath = joinPath(targetDir, destName);
 
     try {
       if (fileClipboard.mode === 'copy') {
@@ -3671,7 +3637,7 @@ graph TD;
           for (const tab of tabs) {
             if (tab.path === src.path || tab.path.startsWith(prefix)) {
               tab.path = newPrefix + tab.path.slice(prefix.length);
-              tab.title = tab.path.split('/').pop() || tab.title;
+              tab.title = baseName(tab.path) || tab.title;
               if (tab.id === activeTabId) {
                 currentFilePath = tab.path;
                 currentDocTitle = tab.title;
@@ -3767,7 +3733,7 @@ graph TD;
   async function handleCopyFullPath(node: FileNode) {
     closeFileContextMenu();
     try {
-      await navigator.clipboard.writeText(node.path);
+      await navigator.clipboard.writeText(toNativePath(node.path));
       showToast(t('editor.pathCopied'), 'success');
     } catch {
       showToast('Failed to copy full path', 'error');
@@ -3778,10 +3744,10 @@ graph TD;
     closeFileContextMenu();
     try {
       let rel = node.path;
-      if (workspacePath !== '.' && rel.startsWith(workspacePath)) {
+      if (workspacePath && workspacePath !== '.' && isInside(rel, workspacePath)) {
         rel = rel.slice(workspacePath.length).replace(/^\/+/, '');
       }
-      await navigator.clipboard.writeText(rel);
+      await navigator.clipboard.writeText(toNativePath(rel));
       showToast(t('editor.copyRelativePath') + ' copied!', 'success');
     } catch {
       showToast('Failed to copy relative path', 'error');
@@ -3802,7 +3768,7 @@ graph TD;
     closeFileContextMenu();
     try {
       await invoke('workspace_open_file_app', { filePath });
-      showToast(t('editor.openedInNativeApp', { name: filePath.split('/').pop() ?? 'file' }), 'success');
+      showToast(t('editor.openedInNativeApp', { name: baseName(filePath) || 'file' }), 'success');
     } catch (err) {
       console.warn('Failed to open file in native app:', err);
       showToast(t('editor.openNativeAppFailed', { error: String(err) }), 'error');
@@ -3839,7 +3805,8 @@ graph TD;
     /* no-op pro check for html export */
     /* unrestricted html generation */
     const defaultName = currentDocTitle.replace(/\.md$/, '.html').replace('🔒 ', '');
-    const targetPath = prompt(t('editor.saveHtmlAs'), `/tmp/${defaultName}`);
+    const folder = activeDocBaseDir ?? toAppPath(await documentDir());
+    const targetPath = prompt(t('editor.saveHtmlAs'), toNativePath(joinPath(folder, defaultName)));
     if (!targetPath) return;
 
     try {
@@ -3973,40 +3940,17 @@ graph TD;
             window.open(href, '_blank');
           }
         } else if (href.endsWith('.md') || href.includes('.md#') || !href.includes('://')) {
-          let targetPath = decodeURIComponent(href.split('#')[0]);
+          let targetPath = decodeURIComponent(href.split('#')[0]).replace(/\\/g, '/');
           const hash = href.split('#')[1] ?? '';
           const line = /^L?\d+$/i.test(hash) ? Number(hash.replace(/^L/i, '')) : 0;
           if (currentFilePath && !currentFilePath.startsWith('vault://')) {
             // Resolve relative links against the file's own directory, NOT workspacePath.
             // currentFilePath can be relative (e.g. "docs/00-README.md") or absolute.
-            const currentDir = currentFilePath.includes('/')
-              ? currentFilePath.substring(0, currentFilePath.lastIndexOf('/'))
-              : '.';
-            if (targetPath.startsWith('./')) {
-              targetPath = `${currentDir}/${targetPath.slice(2)}`;
-            } else if (!targetPath.startsWith('/')) {
-              // Normalize leading "../" if the file is at root
-              if (currentDir === '.') {
-                targetPath = targetPath;
-              } else {
-                targetPath = `${currentDir}/${targetPath}`;
-              }
-            }
-            // Normalize the path (remove ".." segments, deduplicate slashes)
-            const parts = targetPath.split('/');
-            const normalized: string[] = [];
-            for (const part of parts) {
-              if (part === '..') {
-                normalized.pop();
-              } else if (part !== '.' && part !== '') {
-                normalized.push(part);
-              }
-            }
-            targetPath = normalized.join('/');
+            if (!isAbsolutePath(targetPath)) targetPath = joinPath(dirName(currentFilePath), targetPath);
+            targetPath = normalizePath(targetPath);
           }
           const resolved = resolveWorkspaceFile(targetPath) ?? targetPath;
-          const parts = resolved.split('/');
-          const name = parts[parts.length - 1] || 'document.md';
+          const name = baseName(resolved) || 'document.md';
           if (resolved.toLowerCase().endsWith('.md') || resolved.toLowerCase().endsWith('.markdown')) {
             await openPathAtLine(resolved, line, '');
           } else {
@@ -4074,7 +4018,7 @@ graph TD;
           oncontextmenu={(e) => handleTabContextMenu(e, tab)}
           onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSelectTab(tab.id); }}
           class="group relative h-8 px-2.5 rounded-t-md flex items-center gap-1.5 text-xs font-mono transition-all cursor-pointer border-t border-x flex-shrink min-w-[70px] max-w-[140px] sm:max-w-[190px] {isActive ? 'bg-white dark:bg-[#1a1a1a] text-cyan-600 dark:text-cyan-400 border-neutral-300 dark:border-neutral-700/80 shadow-2xs font-semibold' : 'bg-transparent border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200 hover:bg-neutral-200/50 dark:hover:bg-neutral-800/40'} {draggingTabId === tab.id ? 'opacity-40' : ''} {tabDropTarget?.id === tab.id && draggingTabId !== tab.id ? (tabDropTarget.after ? 'shadow-[inset_-2px_0_0_0_#06b6d4]' : 'shadow-[inset_2px_0_0_0_#06b6d4]') : ''}"
-          title={tab.path}
+          title={toNativePath(tab.path)}
         >
           {#if isActive}
             <span class="absolute top-0 left-0 right-0 h-[2px] bg-cyan-500 rounded-t" aria-hidden="true"></span>
@@ -4289,7 +4233,7 @@ graph TD;
               title={t('ui.page.manageWorkspace')}
             >
               <span class="text-xs">⚡</span>
-              <span class="truncate">{activeWorkspace ? activeWorkspace.name : (workspacePath === '.' ? './ (Default)' : workspacePath.split('/').filter(Boolean).pop() || '/')}</span>
+              <span class="truncate">{activeWorkspace ? activeWorkspace.name : (workspacePath === '.' ? './ (Default)' : baseName(trimTrailingSlash(workspacePath)) || toNativePath(workspacePath))}</span>
               <svg class="w-2.5 h-2.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
               </svg>
@@ -4377,14 +4321,14 @@ graph TD;
               >
                 🏠
               </button>
-              {#each folderBreadcrumb as seg, i (seg)}
+              {#each folderBreadcrumb as step, i (step.path)}
                 <span class="text-neutral-400 dark:text-neutral-500 shrink-0">/</span>
                 <button
                   type="button"
-                  onclick={() => loadDirectory(folderBreadcrumb.slice(0, i + 1).join('/'), true)}
+                  onclick={() => loadDirectory(step.path, true)}
                   class="px-1 rounded hover:bg-cyan-500/10 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors truncate max-w-[80px] {i === folderBreadcrumb.length - 1 ? 'font-semibold text-cyan-600 dark:text-cyan-400' : ''}"
                 >
-                  {seg}
+                  {step.name}
                 </button>
               {/each}
             </div>
@@ -4427,7 +4371,7 @@ graph TD;
                         <span class="text-cyan-500 shrink-0">⚡</span>
                         <div class="truncate">
                           <div class="font-medium text-xs truncate {activeWorkspace?.id === ws.id ? 'text-cyan-600 dark:text-cyan-400 font-bold' : ''}">{ws.name}</div>
-                          <div class="text-[10px] text-neutral-400 truncate font-mono">{ws.folders.length} folder ({ws.folders.map(f => f.split('/').pop()).join(', ')})</div>
+                          <div class="text-[10px] text-neutral-400 truncate font-mono">{ws.folders.length} folder ({ws.folders.map(f => baseName(f) || f).join(', ')})</div>
                         </div>
                       </button>
                       <button
@@ -4712,7 +4656,7 @@ graph TD;
                         }
                       }}
                       class="flex items-center gap-1.5 truncate text-left flex-1"
-                      title={fav.path}
+                      title={toNativePath(fav.path)}
                     >
                       <span class="text-xs">{fav.is_dir ? '📂' : '📄'}</span>
                       <span class="truncate text-neutral-700 dark:text-neutral-300 font-medium {currentFilePath === fav.path ? 'text-cyan-500 font-bold' : ''}">{fav.name}</span>
@@ -4921,7 +4865,7 @@ graph TD;
               <span class="text-5xl">📕</span>
               <div class="text-center space-y-1">
                 <p class="text-sm font-bold text-neutral-800 dark:text-neutral-200">{currentDocTitle}</p>
-                <p class="text-xs text-neutral-400 font-mono">PDF Document ({(currentFilePath?.split('/').pop())})</p>
+                <p class="text-xs text-neutral-400 font-mono">PDF Document ({(baseName(currentFilePath ?? ''))})</p>
               </div>
             </div>
           {/if}
@@ -5639,7 +5583,7 @@ graph TD;
           </Button>
         </div>
         <p class="text-xs text-neutral-400 mb-4">
-          {t('editor.formationModalDesc')} <span class="font-mono text-cyan-400">{workspacePath || 'Root Workspace'}</span>
+          {t('editor.formationModalDesc')} <span class="font-mono text-cyan-400">{toNativePath(workspacePath) || 'Root Workspace'}</span>
         </p>
 
         <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
@@ -5818,7 +5762,7 @@ graph TD;
                   <div class="flex flex-wrap gap-1 mt-1">
                     {#each ws.folders as f}
                       <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-neutral-800 text-neutral-300 truncate max-w-[200px]" title={f}>
-                        {f.split('/').pop()}
+                        {baseName(f) || f}
                       </span>
                     {/each}
                     {#if ws.folders.length === 0}
@@ -6067,7 +6011,7 @@ graph TD;
         </div>
 
         <p class="text-xs text-neutral-400 mb-3 truncate">
-          {renameModal.node.path}
+          {toNativePath(renameModal.node.path)}
         </p>
 
         <form
@@ -6145,7 +6089,7 @@ graph TD;
         </p>
 
         <div class="p-2.5 rounded-lg bg-neutral-950/80 border border-neutral-800 text-[11px] font-mono text-neutral-400 mb-4 truncate">
-          {deleteModal.node.path}
+          {toNativePath(deleteModal.node.path)}
         </div>
 
         <div class="flex items-center justify-end gap-2">

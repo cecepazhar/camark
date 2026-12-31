@@ -1,17 +1,17 @@
 # Billing Hub (GCC) Integration Guide
 
-This guide explains how desktop and mobile apps generated from **CAMark** integrate with the central **GCC Billing Hub** (supporting Mayar.id for IDR and Ko-fi for USD).
+> **Decision K-11 (31 Dec 2026): no checkout inside the app.** Pro licences are bought only on FathStore, Creem, Gumroad or Shopee. The app accepts a License Key, shows its status, and links to the pricing page. The `poll` checkout mode described in older versions of this guide is being removed; do not build on it.
+
+This guide explains how **CAMark** and apps generated from it use the central **GCC licence hub**.
 
 ---
 
 ## 1. Architecture Overview
 
-- **Single Billing Hub:** Desktop and mobile applications never call Mayar or Ko-fi directly. All payments, accounts, device limits, and entitlements are managed centrally by GCC.
+- **Single licence hub:** the app never takes a payment and never calls a payment gateway. GCC issues every key, whichever channel sold it, and manages device limits and entitlements.
 - **Offline & Zero-Trust Token:** When an account is verified, GCC issues a signed Ed25519 token (compact JWS `EdDSA`). The app verifies this token locally against public keys configured in `app.toml`.
 - **Offline Allowance:** Entitlements stay valid offline for up to **7 days** after the last online check.
-- **Dual Completion Modes:**
-  - `poll`: Used for Mayar IDR checkouts. The app opens the Mayar URL and polls GCC until payment is settled, transitioning from Free to Pro immediately without restart.
-  - `license_key`: Used for Ko-fi USD checkouts. The buyer receives a license key by email and enters it in the app.
+- **One way to become Pro:** `license_key`. The buyer receives a key by email or marketplace chat and enters it in the app.
 
 ---
 
@@ -46,5 +46,5 @@ cargo xtask gcc-mock --port 8888
 The mock server will:
 1. Generate dev Ed25519 keys and print the public key.
 2. Emulate OTP email delivery (printed to console).
-3. Handle Mayar and Ko-fi checkout flows.
+3. Still handle the old checkout flows, until they are removed from the shared code.
 4. Expose admin endpoints to simulate upgrades, expiry, and key rotation.

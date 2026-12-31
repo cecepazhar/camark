@@ -1,5 +1,6 @@
 //! Native Filesystem Workspace operations for CAMark (P1).
 
+use crate::app_paths::to_app_path;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
@@ -530,7 +531,11 @@ pub async fn open_with_default_app(file_path: String) -> Result<(), String> {
             use std::os::windows::process::CommandExt;
             use std::process::Command;
             let _ = Command::new("explorer")
-                .arg(format!("/select,{}", canonical.display()))
+                // Only the path is quoted: explorer ignores `/select` inside the quotes.
+                .raw_arg(format!(
+                    "/select,\"{}\"",
+                    crate::app_paths::for_explorer(&canonical)
+                ))
                 .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
                 .spawn();
             Ok(())
@@ -594,7 +599,7 @@ pub async fn reveal_file(file_path: String) -> Result<(), String> {
                 &canonical
             };
             let _ = std::process::Command::new("explorer")
-                .arg(target)
+                .arg(crate::app_paths::for_explorer(target))
                 .spawn()
                 .map_err(|e| format!("Failed to open file explorer: {e}"))?;
             Ok(())
@@ -783,7 +788,7 @@ fn read_dir_recursive(path: &Path, depth: u8) -> Result<Vec<FileNode>, String> {
         if is_dir || is_supported_file(&name) {
             entries.push(FileNode {
                 name,
-                path: p.to_string_lossy().to_string(),
+                path: to_app_path(&p),
                 is_dir,
                 children: if is_dir {
                     read_dir_recursive(&p, depth - 1).ok()
@@ -1009,7 +1014,7 @@ fn save_image_inner(
 
     Ok(WorkspaceImageResult {
         link,
-        stored_path: candidate.to_string_lossy().to_string(),
+        stored_path: to_app_path(&candidate),
         bytes: len,
     })
 }
@@ -1186,11 +1191,7 @@ fn search_workspace_sync(
                 stack.push(path);
             } else if path.is_file() && is_supported_file(&name_str) {
                 files_scanned += 1;
-                let rel_path = path
-                    .strip_prefix(root)
-                    .unwrap_or(&path)
-                    .to_string_lossy()
-                    .to_string();
+                let rel_path = to_app_path(path.strip_prefix(root).unwrap_or(&path));
 
                 if let Ok(content) = fs::read_to_string(&path) {
                     for (line_idx, line) in content.lines().enumerate() {
@@ -1225,7 +1226,7 @@ fn search_workspace_sync(
 
                             if is_match {
                                 matches.push(SearchMatch {
-                                    file_path: path.to_string_lossy().to_string(),
+                                    file_path: to_app_path(&path),
                                     relative_path: rel_path.clone(),
                                     line_number: line_idx + 1,
                                     line_content: line.to_string(),
@@ -1836,5 +1837,27 @@ mod tests {
 
         // Same folder: the asset dir is untouched.
         assert!(dir.join("assets/a.png").exists());
+    }
+
+    #[tokio::test]
+    async fn paths_for_the_frontend_use_forward_slashes_and_work_when_sent_back() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let sub = temp.path().join("sub");
+        fs::create_dir(&sub).expect("mkdir");
+        fs::write(sub.join("a.md"), "needle").expect("write");
+        let root = to_app_path(temp.path());
+        let expected = format!("{root}/sub/a.md");
+
+        let tree = list_dir(root.clone()).await.expect("list");
+        let file = &tree[0].children.as_ref().expect("children")[0];
+        assert_eq!(file.path, expected);
+        assert_eq!(
+            read_file(file.path.clone()).await.expect("read").content,
+            "needle"
+        );
+
+        let found = search_workspace_sync(&root, "needle", false, false, None).expect("search");
+        assert_eq!(found.matches[0].file_path, expected);
+        assert_eq!(found.matches[0].relative_path, "sub/a.md");
     }
 }

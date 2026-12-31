@@ -21,6 +21,7 @@
 )]
 
 #[cfg(desktop)]
+mod app_paths;
 mod close_guard;
 mod commands;
 pub mod exporter;
@@ -43,7 +44,7 @@ fn normalize_cli_path(arg: &str, cwd: Option<&str>) -> Option<String> {
     // Strip file:// schema if passed from desktop environment or file manager
     let decoded = if let Some(stripped) = raw.strip_prefix("file://") {
         let path_part = stripped.strip_prefix("localhost").unwrap_or(stripped);
-        url_decode(path_part)
+        app_paths::from_file_url(&url_decode(path_part))
     } else if raw.contains('%') {
         let dec = url_decode(raw);
         if std::path::Path::new(&dec).exists() {
@@ -76,9 +77,9 @@ fn normalize_cli_path(arg: &str, cwd: Option<&str>) -> Option<String> {
 
     if resolved.exists() {
         let canonical = resolved.canonicalize().unwrap_or(resolved);
-        Some(canonical.to_string_lossy().to_string())
+        Some(app_paths::to_app_path(&canonical))
     } else {
-        Some(resolved.to_string_lossy().to_string())
+        Some(app_paths::to_app_path(&resolved))
     }
 }
 
@@ -329,5 +330,25 @@ pub fn run_with(
 
     if let Err(e) = app.run(context) {
         eprintln!("error while running tauri application: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_cli_path;
+
+    #[test]
+    fn a_file_opened_from_outside_gets_an_app_path() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let dir = dir.path().canonicalize().expect("canonicalize");
+        std::fs::write(dir.join("a.md"), "x").expect("write");
+        let folder = crate::app_paths::to_app_path(&dir);
+        let expected = Some(format!("{folder}/a.md"));
+
+        assert_eq!(normalize_cli_path("a.md", Some(&folder)), expected);
+        let native = dir.join("a.md").to_string_lossy().into_owned();
+        assert_eq!(normalize_cli_path(&native, None), expected);
+        let url = format!("file:///{}/a.md", folder.trim_start_matches('/'));
+        assert_eq!(normalize_cli_path(&url, None), expected);
     }
 }

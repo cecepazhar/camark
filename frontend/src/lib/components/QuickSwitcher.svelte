@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toNativePath } from '$lib/utils/paths';
   import { t } from '$lib/i18n/index.svelte';
   import { tick } from 'svelte';
   import { fuzzyFilter } from '$lib/utils/knowledge';
@@ -90,7 +91,7 @@
               onclick={() => onPick(item)}
             >
               <span class="text-sm truncate">{item.name}</span>
-              <span class="text-[10px] text-neutral-500 truncate">{item.path}</span>
+              <span class="text-[10px] text-neutral-500 truncate">{toNativePath(item.path)}</span>
             </button>
           </li>
         {/each}
