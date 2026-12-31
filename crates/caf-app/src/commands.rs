@@ -299,12 +299,17 @@ pub async fn workspace_read_file_base64(file_path: String) -> Result<String, Str
     fs_workspace::read_file_base64(file_path).await
 }
 
+/// `line_endings_from`: for a new copy of a file, the original whose line endings it takes over.
 #[tauri::command]
 pub async fn workspace_write_file(
     file_path: String,
     content: String,
     expected_stamp: String,
+    line_endings_from: Option<String>,
 ) -> Result<String, fs_workspace::WorkspaceSaveError> {
+    if let Some(source) = line_endings_from {
+        crate::line_endings::inherit(source.as_ref(), file_path.as_ref());
+    }
     fs_workspace::write_file(file_path, content, expected_stamp).await
 }
 

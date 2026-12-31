@@ -223,6 +223,7 @@ pub async fn read_file(file_path: String) -> Result<WorkspaceFileContent, String
     tokio::task::spawn_blocking(move || {
         let path = Path::new(&file_path);
         let content = fs::read_to_string(path).map_err(|e| format!("Failed to read file: {e}"))?;
+        crate::line_endings::remember(path, content.as_bytes());
         let version_stamp = get_file_version_stamp(path)
             .map_err(|e| format!("Failed to compute version stamp: {e}"))?;
         Ok(WorkspaceFileContent {
@@ -334,6 +335,7 @@ pub async fn write_file(
             });
         }
 
+        let content = crate::line_endings::apply(path, &content);
         write_file_atomic(path, content.as_bytes()).map_err(|e| WorkspaceSaveError::Io {
             message: format!("Failed to write atomic: {e}"),
         })?;

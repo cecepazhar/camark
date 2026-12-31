@@ -29,8 +29,8 @@ export async function invoke_windowMaximize(): Promise<void> {
   return invoke('window_maximize');
 }
 
-export async function invoke_windowClose(): Promise<void> {
-  return invoke('window_close');
+export async function invoke_windowClose(confirmed: boolean | null): Promise<void> {
+  return invoke('window_close', { confirmed: confirmed });
 }
 
 export async function invoke_windowShow(): Promise<void> {
@@ -173,8 +173,8 @@ export async function invoke_workspaceReadFileBase64(filePath: string): Promise<
   return invoke('workspace_read_file_base64', { filePath: filePath });
 }
 
-export async function invoke_workspaceWriteFile(filePath: string, content: string, expectedStamp: string): Promise<string> {
-  return invoke('workspace_write_file', { filePath: filePath, content: content, expectedStamp: expectedStamp });
+export async function invoke_workspaceWriteFile(filePath: string, content: string, expectedStamp: string, lineEndingsFrom: string | null): Promise<string> {
+  return invoke('workspace_write_file', { filePath: filePath, content: content, expectedStamp: expectedStamp, lineEndingsFrom: lineEndingsFrom });
 }
 
 export async function invoke_workspaceCreateFile(filePath: string): Promise<any> {

@@ -26,6 +26,7 @@ mod commands;
 pub mod exporter;
 pub mod fs_watcher;
 pub mod fs_workspace;
+mod line_endings;
 mod perf;
 #[cfg(windows)]
 mod session_end;

@@ -2737,6 +2737,7 @@ graph TD;
         filePath: copyPath,
         content: conflictModal.myContent,
         expectedStamp: '*',
+        lineEndingsFrom: origPath,
       });
 
       markEditorDocSaved();
