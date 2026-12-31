@@ -17,6 +17,9 @@ Format ini mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan 
 - Ketikan terakhir tidak lagi hilang saat pindah atau menutup tab, membuka file lain, mengunci brankas, memasang update, atau menutup aplikasi.
 - Gagal menyimpan kini menampilkan pesan dan dokumen tetap ditandai belum tersimpan. Bila dokumen itu akan ditinggalkan, CAMark bertanya dulu.
 - Akhir baris Windows (CRLF) kini dipertahankan saat menyimpan. Sebelumnya mengedit berkas seperti `.bat` atau `.ini` mengubah semua barisnya menjadi LF.
+- **Path Windows ditangani dengan benar.** Nama tab, breadcrumb, folder induk, tautan antar-catatan, dan pindah/ganti nama berkas kini bekerja dengan `\`, akar drive (`C:\`), dan folder jaringan (`\\server\share`). "Simpan salinan" saat konflik kini menyimpan di folder berkas aslinya.
+- Tab, bookmark, dan workspace yang tersimpan dari versi lama disesuaikan otomatis.
+- "Tampilkan di Explorer" membuka folder yang benar, dan ekspor HTML menyarankan folder dokumen, bukan `/tmp`.
 - Pesan gagal aktivasi kini diterjemahkan; sebelumnya kode errornya tidak pernah cocok.
 - `cargo fmt --check` di Windows tidak lagi gagal karena akhir baris CRLF.
 
